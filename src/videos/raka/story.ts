@@ -66,7 +66,7 @@ export const LUMBUNG: V3 = [-7, 0, -7];
 export const GUBUK: V3 = [2, 0, -16];
 export const PILE: V3 = [-2.5, 0, -7]; // timur lumbung (x>-4), luar bedengan (z<-5,65) — tanah terbuka
 export const SUMUR: V3 = [9, 0, 9];
-export const WALK_S4_FROM: V3 = [9, 0, 9];
+export const WALK_S4_FROM: V3 = [7.5, 0, 10.5]; // FIX5d: DI SAMPING sumur (2,1 m dari pusat; dulu [9,0,9] = pusat sumur = Raka BERDIRI DI DALAM sumur, hanya kepala terlihat f540)
 export const WALK_S4_TO: V3 = [1, 0, 3];
 export const WALK_S7_FROM: V3 = [-2, 0, 1];
 export const WALK_S7_TO: V3 = [-2.0, 0, -5.5]; // FIX4: tiba DI SAMPING tumpukan (dulu [-2.5,0,-6.5] = tepat di titik pile — kaki tenggelam di karung f1240/f1300)
@@ -168,11 +168,11 @@ const S2a = (f: number) => dolly([5.5, 1.9, 6.6], [1, 1.0, 1], pushK(f, 131, 0.0
 const S2b = (f: number) => dolly([3.4, 0.9, 4.8], [1, 0.7, 1], pushK(f, 240, 0.0025), { fov: 38, roll: -0.03 });
 const S2c = (f: number) => dolly([3.0, 1.3, 4.7], [1, 1.0, 1], pushK(f, 320, 0.003), { fov: 34 }); // FIX5b: CUT CU hantaman — look naik ke 1,0 (dulu [2.7,1.15,4.3]/look 0,85: puncak kartu OUT di f360/366, NDC 1,32)
 // S3 tanam: medium membungkuk -> cut CU tangan di tanah
-const S3a = (f: number) => dolly([3.4, 1.0, 6.1], [0, 0.55, 2], pushK(f, 391, 0.0025), { fov: 40 }); // FIX5b: A4 29,5%->~31% (dulu [3.6,1.05,6.4])
-const S3aCU = (f: number) => dolly([2.05, 0.78, 4.9], [0, 0.5, 2], pushK(f, 425, 0.0025), { fov: 35 }); // FIX5b: mundur sedikit (dulu [1.9,0.7,4.6]/fov 34: puncak OUT 1,01 di f459)
-const S3b = (f: number) => dolly([5.0, 0.85, 4.4], [0, 0.45, 2], pushK(f, 460, 0.0025), { fov: 38 }); // FIX5: dari samping-depan rendah (dulu [6.5,1.2,2.0] profil jauh — lutut tak terbaca, Raka terbaca berdiri tegak di f480/f510)
+const S3a = (f: number) => dolly([3.4, 1.7, 6.1], [0, 0.55, 2], pushK(f, 391, 0.0025), { fov: 40 }); // FIX5d: NAIK 1,0->1,7 (dulu garis pandang ke lutut 0,06 m menembus dome 0,42 di z=3 — lutut tak terlihat f400/f520)
+const S3aCU = (f: number) => dolly([2.05, 1.4, 4.9], [0, 0.5, 2], pushK(f, 425, 0.0025), { fov: 35 }); // FIX5d: NAIK 0,78->1,4 (dulu lutut tertutup dome + frame terpotong di pinggang f459)
+const S3b = (f: number) => dolly([5.0, 1.4, 4.4], [0, 0.45, 2], pushK(f, 460, 0.0025), { fov: 38 }); // FIX5d: NAIK 0,85->1,4 (dulu lutut tertutup dome f520)
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
-const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx - 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); }; // FIX5c: kamera ke BARAT Raka (dulu +4,5 timur: sumur (9,9) tepat di garis kamera-Raka, Raka tertutup sumur di f540 — hanya kepala terlihat)
+const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx - 5.5, 1.9, wz - 4.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); }; // FIX5d: kamera ke BARAT-LAUT (tegak lurus arah jalan; dulu barat-daya = kamera+Raka+sumur segaris, sumur 35% frame di belakang Raka. Pikulan kini tampak samping = palang bahu + 2 ember, bukan melintasi kepala)
 const S4b = (f: number) => dolly([2.9, 1.5, 6.9], [0.95, 0.95, 3], pushK(f, 620, 0.0018), { fov: 36, roll: -0.02 }); // FIX5b: look naik 0,85->0,95 (dulu puncak OUT 1,00 di f690); aliran tetap di kanan Raka
 // S5 menatap langit (PASANGAN S9 — kunci IDENTIK dengan S9a/S9b)
 const S5a = (f: number) => dolly([3.6, 1.75, 7.2], [0, 1.4, 2], pushK(f, 711, 0.002), { fov: 40 });

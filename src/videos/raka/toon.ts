@@ -498,7 +498,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
   // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
   const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
-  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob - crouch * 0.10 * HH; // FIX5c: crouch merendahkan badan 0,06->0,10 HH (dulu lutut tak terbaca f240/f360)
+  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob - crouch * 0.14 * HH; // FIX5d: crouch merendahkan badan 0,10->0,14 HH (dulu lutut tak terbaca f240/f360)
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
   const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
@@ -536,8 +536,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
     for (const [side, ph] of [[-1, 0], [1, 0.5]] as const) {
       const up = Math.max(0, Math.sin(two * (phase + ph))) * L;
-      const hx = 300 + side * 15 * u, fx = 300 + side * (22 + 20 * crouch) * u, fy = sole - 4 * u - up; // FIX5c: kaki melebar 14->20*crouch
-      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16 + crouch * 30 * u), (hipY + fy) / 2 - up * 0.08 + crouch * 0.08 * HH]; // FIX5c: crouch = lutut menekuk keluar 18->30u + turun 0,08 HH (dulu kaki lurus di f240/f360)
+      const hx = 300 + side * 15 * u, fx = 300 + side * (22 + 30 * crouch) * u, fy = sole - 4 * u - up; // FIX5d: kaki melebar 20->30*crouch (kuda-kuda lebar = usaha terbaca)
+      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16 + crouch * 45 * u), (hipY + fy) / 2 - up * 0.08 + crouch * 0.10 * HH]; // FIX5d: crouch = lutut menekuk keluar 30->45u + turun 0,10 HH (dulu kaki lurus di f240/f360)
       p.stroke(curve([hx, hipY], k, [fx, fy]), legW, legCol);
       footStroke(p, [fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u], footW, footCol);
     }

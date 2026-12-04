@@ -97,7 +97,7 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
       // beda pose (v1: tilt 15 tetap = frame "istirahat" statis t=6,0/8,64).
       const expr: Expr = f >= 300 ? "pained" : "stern"; // "Seratus kali" -> lelah
       const hk = hoeK(f);
-      put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 10 + 16 * hk, crouch: 0.45 + 0.55 * hk, prop: ["pick", hk] });
+      put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 14 + 20 * hk, crouch: 0.45 + 0.55 * hk, prop: ["pick", hk] }); // FIX5d: tilt 10+16->14+20 (badan membungkuk dalam = usaha terbaca di CU f240/f360)
       const imp = hoeImpact(f);
       if (imp > 0) {
         const u = q(1 - imp, 20);

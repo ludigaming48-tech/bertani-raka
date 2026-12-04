@@ -17,7 +17,7 @@ import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, untone } from "./shade";
 import { NOINK, noInkFallback } from "./ink";
 import { Pool, Actor, Fx, rakaStage } from "./cast";
-import { FPS, SHOTS, camAt, rakaPos, walkingAt, hoeImpact, sackCount, pourAt, wetAt, sproutAt, smooth, LUMBUNG, GUBUK, SUMUR, PILE, WALK_S4_TO, V3, ShotDef } from "./story";
+import { FPS, SHOTS, camAt, rakaPos, walkingAt, hoeImpact, sackCount, pourAt, wetAt, sproutAt, smooth, LUMBUNG, GUBUK, SUMUR, PILE, WALK_S4_FROM, WALK_S4_TO, V3, ShotDef } from "./story";
 
 const KENNEY = ["tree_oak", "tree_default", "tree_cone", "tree_detailed", "tree_fat", "plant_bushDetailed", "plant_bush", "flower_redA", "flower_yellowA", "cart", "lantern"];
 let kitP: Promise<Kit> | null = null;
@@ -32,6 +32,21 @@ export const loadKit = () => {
 
 // ---- tekstur lokal (baru, pola paint.ts ctex) ----
 // soilHD: tanah kering retak — dasar cokelat + retakan gelap + butir (bukan bidang datar).
+// FIX5d: soilGrain — butir tanah SAJA, tanpa retakan garis (retakan panjang di peta =
+// garis papan di dome 16 m). Dipakai dome bedengan: permukaan granular = tanah, bukan papan cat.
+const soilGrain = () => ctex("soilGrain", 1024, 1024, (g, r) => {
+  g.fillStyle = "#7d5a33"; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 6000; i++) { // butir tanah kecil
+    const x = r() * 1024, y = r() * 1024, s = 2 + r() * 8;
+    g.fillStyle = `rgba(${110 + r() * 100 | 0},${75 + r() * 65 | 0},${35 + r() * 40 | 0},${0.3 + r() * 0.45})`;
+    g.fillRect(x, y, s, s * 0.6);
+  }
+  for (let i = 0; i < 250; i++) { // kerikil terang
+    const x = r() * 1024, y = r() * 1024, s = 3 + r() * 6;
+    g.fillStyle = `rgba(${190 + r() * 50 | 0},${165 + r() * 40 | 0},${120 + r() * 30 | 0},0.7)`;
+    g.beginPath(); g.arc(x, y, s / 2, 0, 7); g.fill();
+  }
+});
 const soilHD = () => ctex("soilHD", 1024, 1024, (g, r) => {
   g.fillStyle = "#b98f4e"; g.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 5200; i++) { // butir tanah
@@ -179,11 +194,12 @@ export class RakaWorld {
 
     // ---- materials (color-lock: SATU warna per objek hero) ----
     const soilTex = soilHD(); rep(soilTex, 24, 24); // FIX5c: butir lebih halus (dulu 10x10 di 400 m = retakan 12 m = garis papan)
+    const soilGrainTex = soilGrain(); rep(soilGrainTex, 4, 4); // FIX5d: butir untuk dome (4 m per tile)
     const M = {
       soil: lam("rakaSoil", () => ({ map: soilTex, color: "#cfa668" })), // FIX5c: tanah lebih gelap/hangat (dulu kuning pucat = papan kuning)
       soilDark: lam("rakaSoilDark", () => ({ map: soilTex, color: "#8a6a3e" })),
-      soilFlat: lam("rakaSoilFlat", () => ({ color: "#7d5a33" })), // FIX5c: tanah bedengan TANPA peta streak — peta soilHD di dome 16 m = garis panjang = papan
-      crack: lam("rakaCrack", () => ({ color: "#5a3a1c" })),
+      soilFlat: lam("rakaSoilFlat", () => ({ map: soilGrainTex })), // FIX5d: dome berbutir granular (dulu warna datar = permukaan papan cat di f400/f520)
+      crack: lam("rakaCrack", () => ({ color: "#2e1c0e" })), // FIX5d: retakan hampir-hitam (dulu #5a3a1c cokelat = bilah papan)
       plank: lam("rakaPlank", () => ({ map: rep(planksHD(), 2, 1) })),
       thatch: lam("rakaThatch", () => ({ map: rep(thatchHD(), 3, 2) })),
       brick: lam("rakaBrick", () => ({ map: rep(brickHD(), 2, 1) })),
@@ -221,11 +237,11 @@ export class RakaWorld {
       }
     }
     // retakan kering (24 bilah gelap acak di bedengan + tanah)
-    const crackGeo = new THREE.BoxGeometry(1.6, 0.02, 0.09);
+    const crackGeo = new THREE.BoxGeometry(1.0, 0.015, 0.04); // FIX5d: tipis + pendek (dulu 1,6x0,09 = papan silang X di foreground)
     for (let i = 0; i < 24; i++) {
       const c = new THREE.Mesh(crackGeo, M.crack);
       const bx = (i % 6) * 2.6 - 6.5 + ((i * 13) % 3 - 1) * 0.5, bz = BED_Z[i % 6] + ((i * 37) % 5 - 2) * 0.12; // FIX5c: retakan DI ATAS dome (y 0,43) — dulu di celah = sambungan papan
-      c.position.set(bx, 0.43, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
+      c.position.set(bx, 0.425, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
     }
     // kecambah / tanaman: 48 rumpun (2 bidang silang) — tumbuh S3, menguning S6+
     const tuftGeo = new THREE.PlaneGeometry(0.5, 0.7);
@@ -542,7 +558,7 @@ export class RakaWorld {
     this.poleRig.visible = id === 4 && walkingAt(4, f);
     if (this.poleRig.visible) {
       this.poleRig.position.set(rx, 1.42 + 0.05 * Math.sin(f / 6), rz); // FIX5c: 1,5->1,42 (bahu, bukan kepala)
-      this.poleRig.rotation.y = Math.atan2(WALK_S4_TO[0] - 9, WALK_S4_TO[2] - 9) + Math.PI / 2;
+      this.poleRig.rotation.y = Math.atan2(WALK_S4_TO[0] - WALK_S4_FROM[0], WALK_S4_TO[2] - WALK_S4_FROM[2]) + Math.PI / 2; // FIX5d: arah jalan FROM->TO (dulu sumur->TO; FROM pindah)
       this.poleRig.rotation.x = Math.sin(f / 9) * 0.05;
     }
     this.carrySack.visible = id === 7;
@@ -551,7 +567,7 @@ export class RakaWorld {
       // BUKAN sumbu dunia: (rx+0,68, rz-0,10) melayang ~0,5 m dari bahu di f1160/f1240.
       // Alas di 1,12 (bahu ~1,15), tengah ~1,45, offset 0,42 m = overlap tepi kartu.
       const yaw = Math.atan2(cam.position.x - rx, cam.position.z - rz);
-      this.carrySack.position.set(rx + Math.cos(yaw) * 0.42, 1.12 + (walkingAt(7, f) ? 0.03 * Math.sin(f / 6) : 0), rz - Math.sin(yaw) * 0.42);
+      this.carrySack.position.set(rx + Math.cos(yaw) * 0.45, 1.05 + (walkingAt(7, f) ? 0.03 * Math.sin(f / 6) : 0), rz - Math.sin(yaw) * 0.45); // FIX5d: alas 1,12->1,05 + offset 0,42->0,45 (dulu menekan pipi f1240)
       this.carrySack.rotation.z = walkingAt(7, f) ? -0.35 + Math.sin(f / 12) * 0.04 : -0.3;
       this.carrySack.rotation.y = Math.sin(f / 12) * 0.06;
     }
