@@ -166,24 +166,24 @@ const S1c = (f: number) => dolly([1.3, 1.75, 5.4], [0, 1.55, 2], pushK(f, 96, 0.
 // S2 cangkul: medium 3/4 -> cut low dekat hantaman ("Sekali") -> glide CU tangan+cangkul
 const S2a = (f: number) => dolly([5.5, 1.9, 6.6], [1, 1.0, 1], pushK(f, 131, 0.002), { fov: 40 });
 const S2b = (f: number) => dolly([3.4, 0.9, 4.8], [1, 0.7, 1], pushK(f, 240, 0.0025), { fov: 38, roll: -0.03 });
-const S2c = (f: number) => dolly([3.2, 1.35, 4.9], [1, 0.9, 1], pushK(f, 320, 0.002), { fov: 34 });
+const S2c = (f: number) => dolly([3.0, 1.3, 4.7], [1, 1.0, 1], pushK(f, 320, 0.003), { fov: 34 }); // FIX5b: CUT CU hantaman — look naik ke 1,0 (dulu [2.7,1.15,4.3]/look 0,85: puncak kartu OUT di f360/366, NDC 1,32)
 // S3 tanam: medium membungkuk -> cut CU tangan di tanah
-const S3a = (f: number) => dolly([4.0, 1.3, 7.0], [0, 0.5, 2], pushK(f, 391, 0.002), { fov: 40 }); // FIX4: lebih dekat+rendah (dulu [4.6,1.7,8.2] — kneel tak terbaca di f400)
-const S3aCU = (f: number) => dolly([2.2, 0.8, 5.2], [0, 0.6, 2], pushK(f, 425, 0.002), { fov: 36 }); // FIX4: CU tangan di tanah (janji komentar lama — dulu tak ada cut CU di S3a)
-const S3b = (f: number) => dolly([6.5, 1.2, 2.0], [0, 0.5, 2], pushK(f, 460, 0.002), { fov: 38 }); // PROFIL menyusuri celah z=2: tangan sentuh tanah terbaca (tanpa muka bed di depan); S3b lama high-angle: tangan tenggelam di balik bed 0,335
+const S3a = (f: number) => dolly([3.4, 1.0, 6.1], [0, 0.55, 2], pushK(f, 391, 0.0025), { fov: 40 }); // FIX5b: A4 29,5%->~31% (dulu [3.6,1.05,6.4])
+const S3aCU = (f: number) => dolly([2.05, 0.78, 4.9], [0, 0.5, 2], pushK(f, 425, 0.0025), { fov: 35 }); // FIX5b: mundur sedikit (dulu [1.9,0.7,4.6]/fov 34: puncak OUT 1,01 di f459)
+const S3b = (f: number) => dolly([5.0, 0.85, 4.4], [0, 0.45, 2], pushK(f, 460, 0.0025), { fov: 38 }); // FIX5: dari samping-depan rendah (dulu [6.5,1.2,2.0] profil jauh — lutut tak terbaca, Raka terbaca berdiri tegak di f480/f510)
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
 const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); };
-const S4b = (f: number) => dolly([2.6, 1.5, 6.8], [1, 0.9, 3], pushK(f, 620, 0.0015), { fov: 36, roll: -0.02 });
+const S4b = (f: number) => dolly([2.9, 1.5, 6.9], [0.95, 0.95, 3], pushK(f, 620, 0.0018), { fov: 36, roll: -0.02 }); // FIX5b: look naik 0,85->0,95 (dulu puncak OUT 1,00 di f690); aliran tetap di kanan Raka
 // S5 menatap langit (PASANGAN S9 — kunci IDENTIK dengan S9a/S9b)
 const S5a = (f: number) => dolly([3.6, 1.75, 7.2], [0, 1.4, 2], pushK(f, 711, 0.002), { fov: 40 });
 const S5b = (f: number) => dolly([1.7, 1.85, 5.2], [0, 1.6, 2], pushK(f, 820, 0.0025), { fov: 34, roll: -0.03 });
 // S6 panen golden: wide-medium ladang emas -> cut medium memanen -> glide CU berkas
-const S6a = (f: number) => dolly([4.5, 2.0, 7.5], [-2, 1.0, 1], pushK(f, 924, 0.002), { fov: 40 });
+const S6a = (f: number) => dolly([3.4, 1.85, 6.2], [-2, 1.0, 1], pushK(f, 924, 0.002), { fov: 40 }); // FIX5b: A4 25,9%->~30% (dulu [4.5,2.0,7.5] terlalu wide untuk shot aksi)
 const S6b = (f: number) => dolly([2.4, 1.7, 6.6], [-2, 0.9, 1], pushK(f, 1020, 0.0025), { fov: 38, roll: 0.04 }); // menjauh dari rumpun z=5
 const S6c = (f: number) => dolly([2.2, 1.7, 6.4], [-2, 0.9, 1], pushK(f, 1090, 0.002), { fov: 34 }); // mundur+naik: rumpun f1140 menutup 1/2 frame (Raka 74,6% -> ~49%)
 // S7 pikul: tracking samping ke lumbung -> cut depan karung di bahu
 const S7a = (f: number) => { const [wx, , wz] = rakaPos(7, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.2, wz], pushK(f, 1155, 0.002), { fov: 40 }); };
-const S7b = (f: number) => dolly([0.5, 1.7, -1.0], [-2.0, 1.3, -5.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 }); // FIX4: ke Raka di samping tumpukan (dulu look [-2.5,1.3,-6.5] = titik pile)
+const S7b = (f: number) => dolly([0.2, 1.65, -0.6], [-2.0, 1.25, -5.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 }); // FIX5: lebih frontal (dulu [0.5,1.7,-1.0] — karung menekan pipi di f1240)
 // S8 tumpuk: medium pintu lumbung + tumpukan -> cut CU karung mendarat
 const S8a = (f: number) => dolly([2.0, 2.0, -0.5], [-2.5, 1.1, -7], pushK(f, 1319, 0.002), { fov: 42 }); // pintu lumbung + tumpukan dari tenggara
 const S8b = (f: number) => dolly([1.5, 1.6, -1.5], [-2.2, 1.0, -6.5], pushK(f, 1410, 0.002), { fov: 34, roll: -0.04 }); // CU karung mendarat, mundur: Raka 80,7% di f1480 dgn kamera lama
@@ -211,7 +211,7 @@ const CAMS: Record<number, Key[]> = {
   2: [
     { f: 131, s: S2a },
     { f: 240, cut: true, s: S2b }, // cut low di "Sekali"
-    { f: 320, dur: 36, s: S2c }, // glide CU hantaman
+    { f: 320, cut: true, s: S2c }, // FIX5: CUT CU hantaman (A3) — framing baru di tiap ~2 dtk
   ],
   3: [
     { f: 391, s: S3a },
@@ -252,7 +252,7 @@ const CAMS: Record<number, Key[]> = {
 // impact kicks: hantaman cangkul S2 (tiap 30f) + karung mendarat S8.
 // 7 frame, flip sign tiap frame, decay — pola Bridge (3 px di 720p per unit).
 const KICKS: [number, number][] = [
-  ...HOE_KICKS.map((fr) => [fr / FPS, 1] as [number, number]),
+  ...HOE_KICKS.map((fr) => [fr / FPS, 1.5] as [number, number]), // FIX5: gain 1->1,5 — kick kamera di hantaman lebih terasa (A3)
   ...SACK_KICKS.map((fr) => [fr / FPS, 1.4] as [number, number]),
 ];
 export const kickAt = (t: number) => {

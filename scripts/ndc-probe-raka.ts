@@ -74,9 +74,9 @@ const keyPoints = (id: number, f: number): [string, V3, boolean][] => {
   if (id === 1) pts.push(["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false], ["gubuk", [GUBUK[0], 1.5, GUBUK[2]], false]);
   if (id === 3 && f >= 460) pts.push(["tangan-A", [rx, 0.3, rz - 0.65], false], ["tangan-B", [rx, 0.3, rz + 0.65], false]); // S3b profil: tangan sentuh tanah (info — posisi sprite-x = sumbu z dari kamera samping)
   if (id === 4) pts.push(["sumur", [SUMUR[0], 1, SUMUR[2]], false]);
-  if (id === 4 && f >= 620) pts.push(["aliran", [1.5, 0.7, 3.75], true]); // S4: aliran di depan Raka (dulu z=2,5 tertutup torso)
-  if (id === 6) pts.push(["karung-panen", [-1.3, 0.5, 0.9], true]); // S6: karung di timur Raka (dulu (-1,2,1,8) menutup kaki)
-  if (id === 7) pts.push(["karung-pikul", [rx + 0.55, 1.6, rz - 0.15], true]); // S7: karung pikul 0,78x di sisi bahu (dulu menutup kepala)
+  if (id === 4 && f >= 620) { pts.push(["aliran", [1.62, 0.55, 3.28], true]); pts.push(["aliran-atas", [1.62, 0.97, 3.28], true]); } // FIX5: aliran sempit di samping Raka (dulu [1.5,0.7,3.75] = pita melintasi mulut)
+  if (id === 6) pts.push(["karung-panen", [-1.3, 0.4, 0.9], true]); // FIX5: karung lathe di timur Raka
+  if (id === 7) pts.push(["karung-pikul", [rx + 0.8, 1.6, rz - 0.1], true]); // FIX5: karung lathe miring di bahu (dulu bola menekan pipi)
   if (id === 8) pts.push(["tumpukan", [PILE[0] + 0.5, 0.8, PILE[2]], true], ["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]);
   if (id === 9) pts.push(["karung-pintu", [LUMBUNG[0], 0.8, LUMBUNG[2] + 3.0], true], ["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]); // S9: isi lumbung = karung di depan pintu (tumpukan di luar frame S9)
   if (id === 10 && f >= 1730) pts.push(["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]);

@@ -445,6 +445,10 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
+  /** FIX5: crouch = lutut menekuk 0..1 (mode stand) — badan merendah + kaki melebar, aksi ekstrem S2/S6/S8. */
+  crouch?: number;
+  /** FIX5 (A1): plantP = 0..1 — bibit dari dada (0) ke tanah (1) sepanjang S3 (START->END menanam). Default 1. */
+  plantP?: number;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
   reach?: boolean;
   /** D8: cup = right hand cupped at the ear (listening); left arm hangs */
@@ -486,7 +490,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 };
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
+  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave, crouch = 0, plantP = 1,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
@@ -494,7 +498,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
   // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
   const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
-  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob;
+  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob - crouch * 0.06 * HH; // FIX5: crouch merendahkan badan
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
   const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
@@ -502,10 +506,16 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // ---- legs + feet (not rotated) ----
   p.rot = null;
   if (mode === "sit") {
-    for (const side of [-1, 1]) {
-      const h: P2 = [300 + side * 15 * u, hipY], k: P2 = [300 + side * 36 * u, hipY + 0.2 * HH], f: P2 = [300 + side * 44 * u, sole - 8 * u];
+    // FIX5: lutut berlutut HARUS terbaca dari depan — lutut kanan menjulur ke samping
+    // sampai ke tanah (di luar siluet torso, T.a ~89u), kaki kiri terlipat di bawah
+    // badan. v1: kedua kaki pendek tersembunyi di balik torso = terbaca "berdiri".
+    const sitLegs: [P2, P2, P2][] = [
+      [[300 + 15 * u, hipY], [300 + 118 * u, sole - 0.14 * HH], [300 + 128 * u, sole - 4 * u]], // lutut kanan di tanah, menjulur
+      [[300 - 15 * u, hipY], [300 - 52 * u, hipY + 0.5 * HH], [300 - 78 * u, sole - 6 * u]], // kaki kiri terlipat
+    ];
+    for (const [h, k, f] of sitLegs) {
       p.stroke(curve(h, k, f), legW, legCol);
-      footStroke(p, [f[0] - side * 2 * u, f[1]], [f[0] + side * 12 * u, f[1] - 5 * u], footW, footCol);
+      footStroke(p, [f[0] - 2 * u, f[1]], [f[0] + 12 * u, f[1] - 5 * u], footW, footCol);
     }
   } else if (mode === "fall") {
     const legs: [P2, P2, P2][] = [
@@ -526,8 +536,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
     for (const [side, ph] of [[-1, 0], [1, 0.5]] as const) {
       const up = Math.max(0, Math.sin(two * (phase + ph))) * L;
-      const hx = 300 + side * 15 * u, fx = 300 + side * 22 * u, fy = sole - 4 * u - up;
-      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16), (hipY + fy) / 2 - up * 0.08];
+      const hx = 300 + side * 15 * u, fx = 300 + side * (22 + 14 * crouch) * u, fy = sole - 4 * u - up;
+      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16 + crouch * 18 * u), (hipY + fy) / 2 - up * 0.08 + crouch * 0.05 * HH]; // FIX5: crouch = lutut menekuk keluar + kaki melebar
       p.stroke(curve([hx, hipY], k, [fx, fy]), legW, legCol);
       footStroke(p, [fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u], footW, footCol);
     }
@@ -560,6 +570,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   /** P5: the shielding hand at the forehead, captured so a flat palm can be drawn
    *  at it after the head (D9 cup pattern) — the palm must read against the sky. */
   let shieldHand: P2 | null = null;
+  /** FIX5: the planting hand (S3 touch) — drawn AFTER the head as a skin palm +
+   *  green seedling, so the menanam action reads even in the wide shot. */
+  let plantHand: P2 | null = null;
   // D9: `reach` is checked FIRST so a kneel (mode "sit" + reach, S9b) uses the
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
@@ -583,8 +596,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // reaches to ~91u above it — one hand touches, as designed.
     for (const side of [-1, 1]) {
       const S = sh(side);
-      const hy = touch ? sole - 0.22 * HH : S[1] + 0.55 * HH;
-      arms.push({ pts: [S, [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH], [tcx + side * 1.7 * T.a, hy]], front: true });
+      // FIX5: hy dikompensasi tilt — lean 24° mengayun tangan bawah ~1.9*T.a*sin(24°)
+      // ke bawah; tanpa kompensasi tangan menembus tanah (tak terlihat). Rumus lama
+      // (sole-0.22*HH) hanya benar di tilt 15°. Tangan lebih jauh ke luar (1.9*T.a)
+      // supaya lengan terbaca diagonal, bukan menempel torso.
+      const hyTouch = sole - 0.22 * HH - Math.sin(rad(Math.max(0, tilt - 15))) * 1.7 * T.a;
+      const hy = touch ? (S[1] + 0.2 * HH) + (hyTouch - (S[1] + 0.2 * HH)) * plantP : S[1] + 0.55 * HH; // FIX5 (A1): tangan turun dari dada ke tanah seiring plantP
+      arms.push({ pts: [S, [tcx + side * 1.5 * T.a, S[1] + 0.22 * HH], [tcx + side * 1.9 * T.a, hy]], front: true });
+      if (touch && side === 1) plantHand = [tcx + 1.9 * T.a, hy];
     }
   } else if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
@@ -768,11 +787,15 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy + 13 * u, 4 * u); // tangan MENGGENGGAM bawah kendi (dulu dot 5,5u di tengah elips = donat berlubang di f690)
     } else if (prop === "loaf") {
-      // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
-      // a lighter top + 2 scoring slashes, sized like the jug (14u) so it reads
-      // at a glance. NOT a plain dark ball (the S9 carbonised loaf is a 3D prop).
-      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u); // elips padat seperti kendi (dulu elips atas + 2 skor = donat berlubang di f1037)
-      p.dot(hx, hy + 11 * u, 4 * u); // tangan di bawah bundel (dulu dot di tengah = donat di f1037)
+      // FIX5: berkas panen (S6) — BUKAN roti bulat (v1: bola oranye di tangan f1020).
+      // 5 tangkai emas mengipas ke atas dari tangan + butir kuning di ujung + ikat jerami.
+      for (let k = -2; k <= 2; k++) {
+        p.band([[hx, hy + 6 * u], [hx + k * 9 * u, hy - 30 * u]], "#c89a3a", 3 * u, 1 * u, "round");
+        p.dot(hx + k * 9 * u, hy - 32 * u, 4.5 * u, "#e8c832");
+        p.dot(hx + k * 9 * u, hy - 24 * u, 3.5 * u, "#d9a83c");
+      }
+      p.band([[hx - 12 * u, hy - 2 * u], [hx + 12 * u, hy - 2 * u]], "#8a6a2a", 3 * u, 1 * u, "round"); // ikat jerami
+      p.dot(hx, hy + 11 * u, 4 * u); // tangan di bawah berkas
     } else if (prop === "shard") {
       // P5: a pottery shard held up for the camera (S10b) — a curved terracotta
       // fragment with a dark painted band, held at the fingertips (hand at the
@@ -829,7 +852,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         // P5: a pickaxe for digging the ash (S8a) — same swing arm as the hammer
         // (k 0..1 raises/lowers), but a curved double-pointed steel head instead
         // of a flat mallet, so the dig reads as a dig, not a hammer blow.
-        const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
+        // FIX5: ayunan LEBIH EKSTREM (-85..+45, dulu -70..+35) — cangkul di puncak
+        // ayunan harus terbaca geraknya bahkan tanpa suara (A1).
+        const ang = rad(-85 + 130 * clamp(prop[1], 0, 1));
         const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
         p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
         p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
@@ -870,6 +895,16 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.ell(cupHand[0], cupHand[1], 12 * u, 14 * u, skin, 2 * u);
     p.band([[cupHand[0] - 9 * u, cupHand[1] + 3 * u], [cupHand[0] + 9 * u, cupHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
   }
+  if (plantHand) {
+    // FIX5: tangan menanam — telapak kulit + bibit hijau di tangan bawah (D9: gambar
+    // SETELAH kepala, di frame p.rot = A yang sama dengan lengan) + butir tanah.
+    const [px, py] = plantHand;
+    p.ell(px, py, 12 * u, 10 * u, skin, 2 * u);
+    p.band([[px, py - 6 * u], [px + 2 * u, py - 26 * u]], "#3f7a2e", 2.5 * u, 1 * u, "round");
+    p.ell(px - 7 * u, py - 24 * u, 8 * u, 5 * u, "#58b368", 1.5 * u, 0, 360, -30);
+    p.ell(px + 8 * u, py - 22 * u, 8 * u, 5 * u, "#6fbf3f", 1.5 * u, 0, 360, 30);
+    p.dot(px - 10 * u, py + 8 * u, 3 * u, "#5a3a1c"); p.dot(px + 8 * u, py + 10 * u, 3 * u, "#5a3a1c");
+  }
   if (shieldHand) {
     // P5: flat palm shading the eyes — horizontal 20x7u palm + 3 finger bands,
     // drawn AFTER the head (D9 cup pattern) so it reads against the sky.
@@ -887,6 +922,8 @@ export type SideOpts = {
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
+  /** FIX5: leanAdd = derajat miring tambahan (mode march) — memikul = badan miring jelas (S4/S7). */
+  leanAdd?: number;
 };
 
 /** two-bone leg, knee bending forward (+x) */
@@ -902,7 +939,7 @@ const SWING_HIP = 733;
 /** side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view.
  *  The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls over it. */
 export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1 } = opts;
+  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1, leanAdd = 0 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H: Blob = { ...headBlob(seed, Bd.a, 1), asym: 0.12, rot: rad(3 + 3 * (rnd(seed, 7) - 0.5)) };
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
@@ -925,7 +962,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x));
     for (const [L, near] of [[fL, false], [nL, true]] as const)
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
-    lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
+    lean = 4 + 3 * Math.cos(2 * two * phase) + leanAdd; // 7 deg at contact, 1 deg at passing (+ FIX5 leanAdd saat memikul)
     nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;

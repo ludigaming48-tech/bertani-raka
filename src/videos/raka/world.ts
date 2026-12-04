@@ -74,14 +74,29 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
 
 // Pohon (14+, F-10) + semak — posisi dihitung dari sumbu kamera utama (lihat story.ts).
 const TREES: [string, number, number, number, number][] = [
-  ["tree_oak", -14, -2, 3.4, 0.4], ["tree_default", -12, 8, 3.0, 1.2], ["tree_cone", 12, 6, 3.6, 2.0],
-  ["tree_oak", 14, -6, 3.2, 2.6], ["tree_default", -8, -16, 2.8, 0.9], ["tree_cone", 6, -18, 3.8, 1.7],
-  ["tree_fat", -18, -10, 3.0, 0.2], ["tree_oak", 18, 2, 3.4, 2.2], ["tree_default", 0, -22, 3.2, 0.0],
-  ["tree_cone", -4, 14, 2.6, 1.0], ["tree_fat", 10, 12, 2.8, 2.8], ["tree_oak", -16, 12, 3.0, 1.5],
+  ["tree_oak", -19, -3, 3.0, 0.4], ["tree_default", -12, 8, 3.0, 1.2], ["tree_cone", 12, 6, 3.6, 2.0], // FIX5b: oak (-14,-2)->(-19,-3) — 23% di tepi kiri S3b
+  ["tree_oak", 14, -6, 3.2, 2.6], ["tree_default", -11, -20, 2.4, 0.9], ["tree_cone", 6, -18, 3.8, 1.7], // FIX5b: default (-8,-16)->(-11,-20) + kecil — 26% FAIL di S8 f1480
+  ["tree_fat", -20, -12, 2.6, 0.2], ["tree_oak", 18, 2, 3.4, 2.2], ["tree_default", 0, -22, 3.2, 0.0], // FIX5b: fat (-18,-10)->(-20,-12) — blob tepi kanan S3b f480
+  ["tree_cone", -4, 14, 2.6, 1.0], ["tree_fat", 17, 16, 2.8, 2.8], ["tree_oak", -16, 12, 3.0, 1.5], // FIX5: tree_fat (10,12) -> (17,16): tepat di koridor kamera S4a, menutup SELURUH frame f540
   ["tree_default", 20, -12, 3.4, 0.7], ["tree_cone", -20, 4, 3.0, 2.4],
 ];
-const BUSHES: [number, number, number][] = [[-9, 7, 1.1], [7, -4, 0.9], [-2, -9, 1.2], [11, 3, 1.0], [-13, -6, 1.3], [4, 11, 0.9]];
+const BUSHES: [number, number, number][] = [[-9, 7, 1.1], [7, -4, 0.9], [-2, -9, 0.85], [11, 3, 1.0], [-13, -6, 1.3], [4, 11, 0.9]]; // FIX5b: bush (-2,-9) 1,2->0,85 — 22% di tepi S7/S8
 const BED_Z = [-5, -3, -1, 1, 3, 5]; // 6 bedengan
+
+// FIX5: karung goni LATHE — profil lebar-bawah + leher terikat meruncing + simpul,
+// BUKAN bola. v1: SphereGeometry = bola/dome raksasa mengambang (f1020/f1240).
+const sackProfile: [number, number][] = [[0.001, 0], [0.30, 0], [0.46, 0.06], [0.52, 0.22], [0.50, 0.45], [0.42, 0.66], [0.26, 0.82], [0.13, 0.90], [0.10, 0.96], [0.16, 1.0], [0.13, 1.06], [0.001, 1.08]];
+const makeSack = (mat: THREE.Material, scale: number) => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.LatheGeometry(sackProfile.map(([x, y]) => new THREE.Vector2(x, y)), 14), mat);
+  body.castShadow = true; g.add(body);
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 8, 14), new THREE.MeshLambertMaterial({ color: "#6a4a22" }));
+  rope.rotation.x = Math.PI / 2; rope.position.y = 0.92; g.add(rope); // tali ikat di leher
+  const knot = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 8), mat);
+  knot.position.y = 1.1; knot.rotation.z = 0.25; g.add(knot); // ujung terikat meruncing
+  g.scale.setScalar(scale);
+  return g;
+};
 
 export class RakaWorld {
   root = new THREE.Group();
@@ -99,12 +114,15 @@ export class RakaWorld {
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
   private plants: THREE.Mesh[] = [];
   private plantMat: THREE.MeshLambertMaterial;
-  private pileSacks: THREE.Mesh[] = [];
+  private pileSacks: THREE.Group[] = [];
   private carrySack: THREE.Group;
-  private harvSack: THREE.Mesh;
+  private harvSack: THREE.Group;
   private poleRig: THREE.Group;
   private stream: THREE.Mesh; private splashDisc: THREE.Mesh; private wetPatch: THREE.Mesh;
-  private clod: THREE.Mesh;
+  private drops: THREE.Mesh[] = [];
+  private clod: THREE.Mesh; private clod2: THREE.Mesh; private clod3: THREE.Mesh;
+  private produce: THREE.Group; private birds: THREE.Group[] = [];
+  private seedling: THREE.Group; private earlySprouts: THREE.Group;
   private doorSacks: THREE.Mesh[] = [];
 
   constructor(kit: Kit) {
@@ -169,7 +187,15 @@ export class RakaWorld {
       sack: lam("rakaSack", () => ({ map: fabricHD() })),
       bamboo: lam("rakaBamboo", () => ({ color: "#c8a05e" })),
       steel: phong("rakaSteel", () => ({ color: "#8d949c", specular: "#c9ccd2", shininess: 45 })), // F-06: bilah cangkul + ember mengkilap
-      bucket: phong("rakaBucket", () => ({ color: "#5a7a9a", specular: "#a8c4d8", shininess: 60 })),
+      bucket: phong("rakaBucket", () => ({ color: "#a85a34", specular: "#d8a878", shininess: 40 })), // FIX5: ember TERAKOTA (dulu biru-abu #5a7a9a — S4 butuh aksen terakota)
+      terra: lam("rakaTerra", () => ({ color: "#a8502f" })), // FIX5: atap terakota gubuk (bedakan dari atap jerami lumbung)
+      pumpkin: lam("rakaPumpkin", () => ({ color: "#d96a1e" })), // FIX5: labu oranye S6
+      tomato: lam("rakaTomato", () => ({ color: "#c22e1e" })), // FIX5: tomat merah S6
+      corn: lam("rakaCorn", () => ({ color: "#e8c832" })), // FIX5: jagung kuning S6
+      basket: lam("rakaBasket", () => ({ color: "#7a5230", side: THREE.DoubleSide })), // FIX5: keranjang anyaman S6
+      stone: lam("rakaStone", () => ({ color: "#8a7f70" })), // FIX5: batu kecil
+      straw: lam("rakaStraw", () => ({ color: "#c9a85a", side: THREE.DoubleSide, alphaTest: 0.4 })), // FIX5: jerami kering
+      bird: new THREE.MeshBasicMaterial({ color: "#2a2a2a" }), // FIX5: burung langit
       water: new THREE.MeshBasicMaterial({ color: "#4a90d9", transparent: true, opacity: 0.9 }), // lebih pekat: air S4 tak terbaca
       wet: new THREE.MeshBasicMaterial({ color: "#5a3d1e", transparent: true, opacity: 0.0 }),
       dark: lam("rakaDark", () => ({ color: "#2a1f14" })),
@@ -178,21 +204,24 @@ export class RakaWorld {
     // ---- tanah + bedengan ----
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M.soil);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; R.add(ground);
+    const moundGeo = new THREE.SphereGeometry(1, 20, 10);
     for (const z of BED_Z) {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 1.3), M.soilDark);
-      bed.position.set(0, 0.06, z); bed.receiveShadow = true; // DANGKAL 0,14 (dulu 0,35): kaki Raka tenggelam 0,335 di balik muka bed -> 'melayang'
+      // FIX5: bedengan = GUNDUKAN TANAH (dome), BUKAN papan — v1: kotak + 3 strip
+      // memanjang terbaca papan/rel kayu di semua shot. Dome tanpa tepi lurus + gumpal di puncak.
+      const bed = new THREE.Mesh(moundGeo, M.soilDark);
+      bed.scale.set(8, 0.18, 0.72); bed.position.set(0, 0, z); bed.receiveShadow = true;
       R.add(bed); // JANGAN gabung dgn baris komentar — R.add pernah tertelan komentar di 6be8036 (bed + harvSack)
-      for (let k = -1; k <= 1; k++) { // alur bedengan (3 strip per bed = tepi)
-        const ridge = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 0.14), M.soil);
-        ridge.position.set(0, 0.16, z + k * 0.45); R.add(ridge);
+      for (let k = 0; k < 4; k++) { // gumpal tanah di puncak bedengan (memecah garis lurus)
+        const cl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), M.soilDark);
+        cl.scale.set(1.4, 0.5, 1); cl.position.set(-6 + k * 4 + ((z * 7) % 3) * 0.4, 0.17, z + ((k * 31) % 3 - 1) * 0.15); R.add(cl);
       }
     }
     // retakan kering (24 bilah gelap acak di bedengan + tanah)
     const crackGeo = new THREE.BoxGeometry(1.6, 0.02, 0.09);
     for (let i = 0; i < 24; i++) {
       const c = new THREE.Mesh(crackGeo, M.crack);
-      const bx = (i % 6) * 2.6 - 6.5, bz = BED_Z[i % 6] + ((i * 37) % 5 - 2) * 0.18;
-      c.position.set(bx, 0.14, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
+      const bx = (i % 6) * 2.6 - 6.5, bz = BED_Z[i % 6] + 1.0; // FIX5: retakan di CELAH antar-bedengan (tanah datar) — dulu di atas bed, kini tertutup dome
+      c.position.set(bx, 0.02, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
     }
     // kecambah / tanaman: 48 rumpun (2 bidang silang) — tumbuh S3, menguning S6+
     const tuftGeo = new THREE.PlaneGeometry(0.5, 0.7);
@@ -208,6 +237,20 @@ export class RakaWorld {
       tuft2.position.copy(tuft.position); tuft2.rotation.y = tuft.rotation.y + Math.PI / 2; tuft2.scale.setScalar(0.01); R.add(tuft2);
       this.plants.push(tuft2);
     }
+    // FIX5: bibit di titik tanam S3 (gundukan + kecambah di depan Raka) + kecambah awal S2
+    this.seedling = new THREE.Group();
+    const smound = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), M.soilDark);
+    smound.scale.set(1, 0.45, 1); smound.position.y = 0.05; this.seedling.add(smound);
+    for (const ry of [0, Math.PI / 2]) {
+      const lf = new THREE.Mesh(tuftGeo, this.plantMat); lf.position.y = 0.28; lf.rotation.y = ry; this.seedling.add(lf);
+    }
+    this.seedling.position.set(0.4, 0, 1.6); R.add(this.seedling); // titik tanah tangan menanam S3 (di depan Raka, celah z=2)
+    this.earlySprouts = new THREE.Group();
+    for (const [ex, ez] of [[0.2, 0.4], [1.8, 1.6], [0.6, 1.8], [2.2, 0.6]] as const) {
+      const sp = new THREE.Mesh(tuftGeo, this.plantMat);
+      sp.position.set(ex, 0.2, ez); sp.rotation.y = ex; sp.scale.setScalar(0.55); this.earlySprouts.add(sp);
+    }
+    R.add(this.earlySprouts);
     // ---- lumbung kayu (planksHD + atap thatch) ----
     const barn = new THREE.Group(); barn.position.set(LUMBUNG[0], 0, LUMBUNG[2]);
     const walls = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 5), M.plank); walls.position.y = 1.6; walls.castShadow = true; walls.receiveShadow = true; barn.add(walls);
@@ -222,32 +265,29 @@ export class RakaWorld {
       post.position.set(s * 0.95, 1.2, 2.55); barn.add(post);
     }
     R.add(barn);
-    // tumpukan karung di pintu lumbung (PILE) — jumlah = sackCount(f)
-    const sackGeo = new THREE.SphereGeometry(0.55, 12, 10);
-    const pileOff: [number, number, number][] = [[0, 0.32, 0], [0.75, 0.32, 0.2], [0.35, 0.85, 0.05], [1.05, 0.85, -0.15]];
-    for (const [ox, oy, oz] of pileOff) {
-      const sk = new THREE.Mesh(sackGeo, M.sack);
-      sk.scale.set(1, 0.72, 0.8); sk.position.set(PILE[0] + ox, oy, PILE[2] + oz); sk.castShadow = true; R.add(sk);
+    // tumpukan karung di pintu lumbung (PILE) — jumlah = sackCount(f); FIX5: lathe (makeSack), dulu bola.
+    const pileOff: [number, number, number, number][] = [[0, 0, 0, 0.1], [0.75, 0, 0.2, -0.15], [0.35, 0.58, 0.05, 0.2], [1.05, 0.58, -0.15, -0.3]];
+    for (const [ox, oy, oz, ry] of pileOff) {
+      const sk = makeSack(M.sack, 0.72);
+      sk.position.set(PILE[0] + ox, oy, PILE[2] + oz); sk.rotation.y = ry; R.add(sk);
       this.pileSacks.push(sk);
     }
     for (let i = 0; i < 2; i++) { // karung di dalam pintu (terlihat S8/S9)
-      const sk = new THREE.Mesh(sackGeo, M.sack);
-      sk.scale.set(1, 0.72, 0.8); sk.position.set(LUMBUNG[0] - 0.6 + i * 1.2, 0.4, LUMBUNG[2] + 3.0); R.add(sk); // DEPAN pintu (z=-4,0), dulu z=-5,0 = DI DALAM lumbung, tak terlihat
+      const sk = makeSack(M.sack, 0.72);
+      sk.position.set(LUMBUNG[0] - 0.6 + i * 1.2, 0, LUMBUNG[2] + 3.0); R.add(sk); // DEPAN pintu (z=-4,0), dulu z=-5,0 = DI DALAM lumbung, tak terlihat
       this.doorSacks.push(sk);
     }
-    // karung pikul (S7) — mengikuti rakaPos, di bahu
-    this.carrySack = new THREE.Group(); this.carrySack.scale.setScalar(0.66); // FIX4: karung pikul 0,66x (dulu 0,72 masih menyentuh tepi wajah di f1240/f1300)
-    const cs = new THREE.Mesh(sackGeo, M.sack); cs.scale.set(1, 0.72, 0.8); this.carrySack.add(cs);
-    const tie = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 8), M.sack); tie.position.y = 0.45; this.carrySack.add(tie);
+    // karung pikul (S7) — mengikuti rakaPos, di bahu; FIX5: lathe 0,6x (dulu bola 0,66x menekan pipi f1240)
+    this.carrySack = makeSack(M.sack, 0.6);
     R.add(this.carrySack);
-    // karung panen (S6) di samping Raka
-    this.harvSack = new THREE.Mesh(sackGeo, M.sack); this.harvSack.scale.set(1, 0.72, 0.8);
-    this.harvSack.position.set(-1.3, 0.5, 0.9); // timur Raka (dulu (-1,2,1,8) menutup kaki; (-0,9,0,6) OUT di S6c f1140 x=1,09)
+    // karung panen (S6) di samping Raka; FIX5: lathe (dulu bola raksasa f1020)
+    this.harvSack = makeSack(M.sack, 0.7);
+    this.harvSack.position.set(-1.3, 0, 0.9); // timur Raka (dulu (-1,2,1,8) menutup kaki; (-0,9,0,6) OUT di S6c f1140 x=1,09)
     R.add(this.harvSack); // JANGAN gabung dgn baris komentar — R.add pernah tertelan komentar di 6be8036
     // ---- gubuk ----
     const hut = new THREE.Group(); hut.position.set(GUBUK[0], 0, GUBUK[2]);
     const hwalls = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.6, 3), M.plank); hwalls.position.y = 1.3; hwalls.castShadow = true; hut.add(hwalls);
-    const hroof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.8, 4), M.thatch); hroof.position.y = 3.5; hroof.rotation.y = Math.PI / 4; hroof.castShadow = true; hut.add(hroof);
+    const hroof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.8, 4), M.terra); hroof.position.y = 3.5; hroof.rotation.y = Math.PI / 4; hroof.castShadow = true; hut.add(hroof); // FIX5: atap TERAKOTA (lumbung tetap jerami — latar tidak monoton)
     const hdoor = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.7), M.dark); hdoor.position.set(0, 0.85, 1.52); hut.add(hdoor);
     R.add(hut);
     // ---- sumur bata (S4) ----
@@ -258,7 +298,10 @@ export class RakaWorld {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), M.bamboo);
       post.position.set(s * 0.9, 1.6, 0); well.add(post);
     }
-    const wroof = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1.4), M.thatch); wroof.position.y = 2.45; wroof.rotation.z = 0.12; well.add(wroof);
+    for (const s of [-1, 1]) { // FIX5: atap sumur = pelana (dulu 1 papan datar raksasa, f540)
+      const wr = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 1.5), M.thatch);
+      wr.position.set(s * 0.6, 2.5, 0); wr.rotation.z = s * -0.45; well.add(wr);
+    }
     R.add(well);
     // ---- pohon + semak + bunga (Kenney) ----
     for (const [name, x, z, h, yaw] of TREES) {
@@ -273,17 +316,108 @@ export class RakaWorld {
       const o = kitClone(kit, i % 2 ? "flower_redA" : "flower_yellowA", 0.5);
       if (o) { o.position.set(-8 + i * 3.2, 0, 7.5); R.add(o); }
     }
+    // FIX5: bunga warna-warni (merah/kuning/putih/ungu/biru) — aksen warna per shot (A5)
+    const flowerCols = ["#d23c2e", "#e8c832", "#f2ede2", "#8a5ac2", "#4a7ac2"];
+    const flowerMats = flowerCols.map((c, i) => lam(`rakaFlower${i}`, () => ({ color: c })));
+    for (let i = 0; i < 10; i++) {
+      const fg = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 6), M.leaf);
+      stem.position.y = 0.15; fg.add(stem);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), flowerMats[i % 5]);
+      head.position.y = 0.32; fg.add(head);
+      fg.position.set(-7.5 + i * 1.7, 0, 8.2 + (i % 2) * 0.4); R.add(fg);
+    }
+    // FIX5: pot terakota + tanaman hijau (aksen S4 + latar gubuk)
+    for (const [px, pz] of [[7.6, 7.6], [11.0, 9.0], [3.6, -14.2], [0.4, -14.6]] as const) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.3, 10), M.bucket);
+      pot.position.set(px, 0.15, pz); pot.castShadow = true; R.add(pot);
+      const pg = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), M.leaf);
+      pg.scale.set(1, 0.7, 1); pg.position.set(px, 0.38, pz); R.add(pg);
+    }
+    // FIX5: pagar kayu di tepi jauh ladang (z=-18) — detail latar, tidak menghalangi kamera
+    const fence = new THREE.Group();
+    for (let i = 0; i <= 10; i++) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), M.bamboo);
+      post.position.set(-12 + i * 2.4, 0.55, 0); fence.add(post);
+    }
+    for (const ry of [0.5, 0.9]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.09, 0.06), M.bamboo);
+      rail.position.set(0, ry, 0); fence.add(rail);
+    }
+    fence.position.set(0, 0, -18); R.add(fence);
+    // FIX5: jejak kaki di jalur jalan (hanya di celah antar-bedengan, supaya tidak tertutup dome)
+    const footMat = new THREE.MeshBasicMaterial({ color: "#6a4a28", transparent: true, opacity: 0.45 });
+    const footGeo = new THREE.CircleGeometry(0.14, 10);
+    for (const [fx, fz, fr] of [[7.67, 8, 0.6], [5, 6, 0.6], [2.33, 4, 0.6], [1.2, 2.0, 0.6], [-2, 0, 0.1], [-2, -2, 0.1], [-2, -4, 0.1]] as const) {
+      const fp = new THREE.Mesh(footGeo, footMat);
+      fp.rotation.x = -Math.PI / 2; fp.rotation.z = fr; fp.scale.set(1, 1.8, 1);
+      fp.position.set(fx, 0.005, fz); R.add(fp);
+    }
+    // FIX5: batu kecil + jerami kering tersebar (detail tanah — A5)
+    const stoneGeo = new THREE.DodecahedronGeometry(0.09, 0);
+    for (let i = 0; i < 30; i++) {
+      const sx = -9 + ((i * 37) % 19), sz = -8 + ((i * 53) % 17);
+      if (Math.abs(sx) < 1.5 && Math.abs(sz - 2) < 1) continue; // jangan di titik Raka S3
+      const st = new THREE.Mesh(stoneGeo, M.stone);
+      st.scale.set(0.6 + ((i * 13) % 10) / 12, 0.45, 0.6 + ((i * 7) % 10) / 12);
+      st.position.set(sx, 0.03, sz); st.rotation.y = (i * 0.7) % Math.PI; R.add(st);
+    }
+    const strawGeo = new THREE.PlaneGeometry(0.3, 0.35);
+    for (let i = 0; i < 14; i++) {
+      const sg = new THREE.Group();
+      for (const ry of [0, Math.PI / 2]) {
+        const pl = new THREE.Mesh(strawGeo, M.straw); pl.rotation.y = ry; pl.position.y = 0.17; sg.add(pl);
+      }
+      sg.position.set(-10 + ((i * 41) % 21), 0, -9 + ((i * 29) % 19)); R.add(sg);
+    }
+    // FIX5: burung di langit (gerakan sekunder + detail langit)
+    for (let i = 0; i < 3; i++) {
+      const b = new THREE.Group();
+      for (const s of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.12), M.bird);
+        w.position.x = s * 0.26; w.rotation.z = s * 0.5; b.add(w);
+      }
+      b.position.set(-25 + i * 12, 8 + i * 2, -30 - i * 8); R.add(b);
+      this.birds.push(b);
+    }
     const cart = kitClone(kit, "cart", 1.4);
     if (cart) { cart.position.set(-11, 0, -3); cart.rotation.y = 0.7; R.add(cart); }
     const lantern = kitClone(kit, "lantern", 0.7);
     if (lantern) { lantern.position.set(LUMBUNG[0] + 1.4, 0, LUMBUNG[2] + 2.6); R.add(lantern); }
+    // ---- FIX5: hasil panen S6+ (labu oranye + tomat merah + keranjang + jagung kuning) ----
+    this.produce = new THREE.Group();
+    const pumpkinGeo = new THREE.SphereGeometry(0.28, 12, 10);
+    for (const [px, pz, ps] of [[-3.5, 4.2, 1.0], [-4.2, 3.4, 0.8], [2.8, 4.6, 0.9], [3.6, -2.5, 0.85]] as const) {
+      const pk = new THREE.Mesh(pumpkinGeo, M.pumpkin); pk.scale.set(ps, ps * 0.65, ps); pk.position.set(px, 0.18 * ps, pz); pk.castShadow = true; this.produce.add(pk);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.14, 6), M.leaf); st.position.set(px, 0.36 * ps, pz); this.produce.add(st);
+    }
+    for (const [tx, tz] of [[-2.8, 1.8], [-1.2, 0.2], [-3.0, -0.6], [-0.6, 2.6], [-3.6, 0.9], [-1.8, -1.2]] as const) {
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), M.leaf);
+      bush.scale.set(1, 0.6, 1); bush.position.set(tx, 0.12, tz); this.produce.add(bush); // rumpun tomat
+      const tm = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.tomato);
+      tm.position.set(tx + 0.08, 0.26, tz); this.produce.add(tm);
+    }
+    const basket = new THREE.Group(); // keranjang anyaman
+    const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.3, 12, 1, true), M.basket); bb.position.y = 0.15; basket.add(bb);
+    const bbot = new THREE.Mesh(new THREE.CircleGeometry(0.28, 12), M.basket); bbot.rotation.x = -Math.PI / 2; bbot.position.y = 0.01; basket.add(bbot);
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.025, 8, 16), M.bamboo); brim.rotation.x = Math.PI / 2; brim.position.y = 0.3; basket.add(brim);
+    basket.position.set(-0.9, 0, 2.2); this.produce.add(basket);
+    for (const [cx, cz] of [[4.5, -3], [5.0, -2.2], [-5.5, 6.5]] as const) { // jagung kuning
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 6), M.leaf); stalk.position.set(cx, 0.65, cz); this.produce.add(stalk);
+      const cob = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 8), M.corn); cob.position.set(cx + 0.08, 0.85, cz); cob.rotation.z = 0.3; this.produce.add(cob);
+    }
+    R.add(this.produce);
     // ---- cangkul tertancap (S1, tepi bedengan) + gumpal tanah (S2) ----
     const hoe = new THREE.Group(); hoe.position.set(0.2, 0, 0.5); hoe.rotation.z = -0.35; // keluar dari sumbu pandang S3b (dulu z=2,1 menutupi torso di f460); cek S2c f366 — fragmen bilah mungkin kembali
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), M.bamboo); handle.position.y = 0.75; hoe.add(handle);
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), M.steel); blade.position.y = 0.06; blade.rotation.x = 0.3; hoe.add(blade); // bilah setengah keluar tanah, terbaca
     R.add(hoe);
     this.clod = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), M.soilDark); // gundukan tanah KECIL (dulu r 0,2 = terbaca roti/batu di f366)
-    this.clod.position.set(1.6, 0.1, 1.0); R.add(this.clod);
+    this.clod.position.set(1.6, 0.05, 2.0); R.add(this.clod); // FIX5: di celah z=2 (dulu z=1,0 = di dalam dome bedengan)
+    this.clod2 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M.soilDark);
+    this.clod2.position.set(1.3, 0.05, 2.2); R.add(this.clod2); // FIX5: gumpal ke-2 beterbangan menyusul hantaman
+    this.clod3 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M.soilDark);
+    this.clod3.position.set(1.9, 0.05, 1.8); R.add(this.clod3); // FIX5: gumpal ke-3
     // ---- pikulan + 2 ember (S4 jalan) ----
     this.poleRig = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 8), M.bamboo);
@@ -298,12 +432,20 @@ export class RakaWorld {
     }
     R.add(this.poleRig);
     // ---- aliran air + cipratan + tanah basah (S4b) ----
-    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.4, 8), M.water); // TIPIS + miring menjauhi wajah (dulu r 0,09-0,11 menutup SELURUH wajah di f690)
-    this.stream.position.set(1.7, 0.7, 3.75); this.stream.rotation.z = 0.3; R.add(this.stream);
-    this.splashDisc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), M.water);
-    this.splashDisc.rotation.x = -Math.PI / 2; this.splashDisc.position.set(1.55, 0.03, 3.8); R.add(this.splashDisc);
+    // FIX5: aliran SEMPIT (r 0,028-0,036, dulu 0,05-0,07) + HAMPIR VERTIKAL (tilt 0,08,
+    // dulu 0,3) + PENDEK (0,9, puncak y 0,97 — di bawah dagu 1,35) + di SAMPING Raka
+    // (x 1,62, z 3,28 — sejajar Raka, dulu z 3,75 = 0,75 m ke arah kamera sehingga
+    // pita membesar + melintasi wajah/mulut di f630). + 3 tetesan jatuh.
+    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.9, 8), M.water);
+    this.stream.position.set(1.62, 0.52, 3.28); this.stream.rotation.z = 0.08; R.add(this.stream);
+    for (let i = 0; i < 3; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M.water);
+      d.position.set(1.62, 0.9, 3.28); R.add(d); this.drops.push(d);
+    }
+    this.splashDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), M.water);
+    this.splashDisc.rotation.x = -Math.PI / 2; this.splashDisc.position.set(1.62, 0.03, 3.28); R.add(this.splashDisc);
     this.wetPatch = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), M.wet);
-    this.wetPatch.rotation.x = -Math.PI / 2; this.wetPatch.position.set(1.5, 0.035, 3.8); R.add(this.wetPatch);
+    this.wetPatch.rotation.x = -Math.PI / 2; this.wetPatch.position.set(1.6, 0.035, 3.3); R.add(this.wetPatch);
   }
 
   private shotSun(id: number, s: ShotDef, L: LightPreset, f: number) {
@@ -379,19 +521,26 @@ export class RakaWorld {
     }
     // ---- props aksi per frame ----
     const imp = hoeImpact(f);
-    this.clod.visible = id === 2;
-    if (id === 2) { this.clod.position.y = 0.05 + 0.3 * imp; this.clod.scale.set(0.8 + 0.3 * imp, 0.4 + 0.15 * imp, 0.8 + 0.3 * imp); this.clod.rotation.y = f * 0.05; }
+    this.clod.visible = this.clod2.visible = this.clod3.visible = id === 2;
+    if (id === 2) {
+      this.clod.position.y = 0.05 + 0.3 * imp; this.clod.scale.set(0.8 + 0.3 * imp, 0.4 + 0.15 * imp, 0.8 + 0.3 * imp); this.clod.rotation.y = f * 0.05;
+      const imp2 = Math.max(0, imp - 0.15); // FIX5: gumpal ke-2/3 beterbangan menyusul hantaman
+      this.clod2.position.y = 0.05 + 0.45 * imp2; this.clod2.position.x = 1.3 + 0.25 * imp2;
+      this.clod3.position.y = 0.05 + 0.6 * imp2; this.clod3.position.x = 1.9 - 0.2 * imp2;
+    }
     const [rx, , rz] = rakaPos(id, f);
     this.poleRig.visible = id === 4 && walkingAt(4, f);
     if (this.poleRig.visible) {
-      this.poleRig.position.set(rx, 1.5, rz);
+      this.poleRig.position.set(rx, 1.5 + 0.05 * Math.sin(f / 6), rz); // FIX5: pikulan bergoyang saat jalan
       this.poleRig.rotation.y = Math.atan2(WALK_S4_TO[0] - 9, WALK_S4_TO[2] - 9) + Math.PI / 2;
       this.poleRig.rotation.x = Math.sin(f / 9) * 0.05;
     }
     this.carrySack.visible = id === 7;
     if (id === 7) {
-      this.carrySack.position.set(rx + 0.62, 1.45, rz - 0.15); // ke sisi + rendah: puncak ~1,75 < puncak kepala 2,05 (dulu +0,55 menyentuh wajah)
-      this.carrySack.rotation.z = walkingAt(7, f) ? -0.28 : -0.2;
+      // FIX5: karung BERTUMPU DI BAHU — alas di ~1,30 (bahu), miring 0,5 rad ke bahu,
+      // ujung terikat menjauh dari kepala; goyang kecil saat jalan. (dulu bola di 1,45 menekan pipi)
+      this.carrySack.position.set(rx + 0.68, 1.30, rz - 0.10);
+      this.carrySack.rotation.z = walkingAt(7, f) ? -0.5 + Math.sin(f / 12) * 0.04 : -0.42;
       this.carrySack.rotation.y = Math.sin(f / 12) * 0.06;
     }
     const nSack = sackCount(f);
@@ -401,11 +550,24 @@ export class RakaWorld {
     if (id === 6) this.harvSack.scale.setScalar(0.6 + 0.25 * smooth((f - 924) / 227));
     const pour = pourAt(f);
     this.stream.visible = pour > 0; this.splashDisc.visible = pour > 0;
+    this.drops.forEach((d, i) => { // FIX5: tetesan jatuh mengikuti aliran
+      d.visible = pour > 0;
+      if (pour > 0) { d.position.y = 0.95 - (((f * 0.35 + i * 0.33) % 1) * 0.85); d.position.x = 1.62 - (d.position.y - 0.52) * 0.08; }
+    });
     if (pour > 0) { (this.stream.material as THREE.MeshBasicMaterial).opacity = 0.85; this.splashDisc.scale.setScalar(1 + 0.15 * Math.sin(f * 0.8)); }
     (this.wetPatch.material as THREE.MeshBasicMaterial).opacity = 0.55 * wetAt(f);
     const sprout = sproutAt(f);
     const golden = id >= 6;
-    this.plantMat.color.set(golden ? "#e0a83c" : "#5da24a");
+    // FIX5: palet PER BAGIAN — S2-S4 kecambah hijau SEGAR (#58b368), S1/S5 hijau biasa, S6+ golden.
+    this.plantMat.color.set(golden ? "#e0a83c" : (id >= 2 && id <= 4) ? "#58b368" : "#5da24a");
+    this.produce.visible = id >= 6; // FIX5: labu/tomat/keranjang/jagung = hasil panen S6+
+    this.seedling.visible = id === 3; // FIX5: bibit di titik tanam S3
+    this.earlySprouts.visible = id >= 2 && id <= 4; // FIX5: kecambah awal S2-S4
+    this.birds.forEach((b, i) => { // FIX5: burung melayang di langit
+      b.position.x = -25 + i * 12 + ((f * 0.06 + i * 20) % 70);
+      b.position.y = 8 + i * 2 + Math.sin(f / 20 + i * 2) * 1.5;
+      b.rotation.z = Math.sin(f / 6 + i) * 0.15;
+    });
     this.plants.forEach((pl, i) => {
       const g = sprout * (golden ? 1.15 : 1.0) * (0.7 + ((i * 37) % 10) / 25);
       pl.scale.set(g, g * (golden ? 1.1 : 1.0), g); // CAP: golden dulu 2,0x1,6 -> rumpun 2,4 m menutup lensa S6-S10; kini maks ~0,97 m

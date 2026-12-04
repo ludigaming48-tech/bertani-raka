@@ -98,12 +98,7 @@ export const RakaShort: React.FC = () => {
     <AbsoluteFill style={{ background: "#cfe3f2" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
-      {/* watermark: small, white semi-transparent, every frame, top-right */}
-      <div style={{
-        position: "absolute", top: 44, right: 44, zIndex: 10, pointerEvents: "none",
-        color: "rgba(255,255,255,0.55)", fontFamily: "Arial, Helvetica, sans-serif",
-        fontSize: 26, fontWeight: 700, letterSpacing: 4,
-      }}>INK THE ARCHIVE</div>
+      {/* FIX5: watermark pojok kanan atas DIHAPUS TOTAL (perintah L 15:47) — tidak ada overlay teks di frame mana pun. */}
     </AbsoluteFill>
   );
 };

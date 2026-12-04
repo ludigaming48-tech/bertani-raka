@@ -92,34 +92,42 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
       put(R, rx, 0, rz, { mode: "stand", expr: "stern", blink, prop: ["pick", 1] }, sc);
       break;
     }
-    case 2: { // MENCANGKUL: membungkuk (tilt 15 derajat) + cangkul ["pick", hoeK] ayun-hantam;
-      // tangan + mata cangkul MENANCAP ke tanah tiap hantaman (kick+6) + debu + tanah terangkat.
+    case 2: { // MENCANGKUL (FIX5, A1/A3): tilt + crouch MENGIKUTI ayunan — dalam (tilt 26,
+      // crouch 1) di hantaman, tegak (tilt 10, crouch 0,45) di puncak ayunan. Tiap frame
+      // beda pose (v1: tilt 15 tetap = frame "istirahat" statis t=6,0/8,64).
       const expr: Expr = f >= 300 ? "pained" : "stern"; // "Seratus kali" -> lelah
-      put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 15, prop: ["pick", hoeK(f)] });
+      const hk = hoeK(f);
+      put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 10 + 16 * hk, crouch: 0.45 + 0.55 * hk, prop: ["pick", hk] });
       const imp = hoeImpact(f);
       if (imp > 0) {
         const u = q(1 - imp, 20);
         out.fx.push({ key: `hoedust${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u, "190,150,95"), x: 1.6, y: 0.25, z: 1.0, w: 1.2 + 0.8 * imp, h: 1.2 + 0.8 * imp, soft: true }); // debu TANAH (dulu putih 238,225,205 = kertas putih di f366)
+        // FIX5: keringat beterbangan di hantaman (gerakan sekunder — tiap hantaman ada cipratan)
+        out.fx.push({ key: `sweat${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: rx + 0.5, y: 1.9, z: rz, w: 0.55, h: 0.55, soft: true });
       }
       break;
     }
-    case 3: { // MENANAM: KNEEL (mode "sit" menurunkan torso) + membungkuk (tilt 15, headTilt 10)
-      // + reach + touch: SATU TANGAN MENYENTUH TANAH (hy = sole - 0,22*HH, fix D9b).
-      put(R, rx, 0, rz, { mode: "sit", expr: "neutral", blink, tilt: 8, headTilt: 6, reach: true, touch: true }); // FIX4: tilt 15->8 — lean 15 mengangkat tangan reach dari garis tanah (tangan di f470/f520 hanya setinggi pinggul, bukan sentuh tanah)
+    case 3: { // MENANAM (FIX5): KNEEL + MEMBUNGKUK DALAM (tilt 24, headTilt -6 menunduk ke
+      // bibit) + reach + touch + bibit di tangan (toon.ts plantHand) + lutut menjulur
+      // (toon.ts sitLegs). v1 tilt 8 = torso tegak = terbaca "berdiri" di f480/f510;
+      // hy kini dikompensasi tilt di toon.ts (tangan tetap di garis tanah).
+      // FIX5 (A1/A2): bibit TURUN dari dada (f391) ke tanah (f431, plantP 0->1) + senyum puas f>=460.
+      put(R, rx, 0, rz, { mode: "sit", expr: f >= 460 ? "grin" : "neutral", blink, tilt: 24, headTilt: -6, reach: true, touch: true, plantP: smooth((f - 391) / 40) });
       break;
     }
     case 4: { // MEMIKUL ember + MENYIRAM
       if (walkingAt(4, f)) {
-        // tracking samping: langkah 12f/kaki; pikulan + 2 ember = prop dunia (world.ts, ikut rakaPos).
+        // tracking samping (FIX5): langkah LEBAR (stride 1,15) + badan MIRING JELAS
+        // (leanAdd 6) — memikul harus terbaca beratnya; pikulan + 2 ember = prop dunia.
         const phase = ((f / 12) % 1 + 1) % 1;
-        sput(R, rx, 0, rz, { mode: "march", expr: "nervous", blink, phase, stride: 1 }, 1, true);
+        sput(R, rx, 0, rz, { mode: "march", expr: "nervous", blink, phase, stride: 1.15, leanAdd: 6 }, 1, true);
       } else {
         // depan: menyiram — kendi/ember disodorkan (prop "jug" di depan dada, 1,6*T.a)
-        // + air tercurah (world.ts: aliran + cipratan) + tangan gemetar (expr pained).
-        put(R, rx, 0, rz, { mode: "stand", expr: "pained", blink, tilt: 12, prop: "jug" });
+        // + air tercurah (world.ts: aliran sempit vertikal di samping Raka) + tangan gemetar.
+        put(R, rx, 0, rz, { mode: "stand", expr: "pained", blink, tilt: 16, crouch: 0.3, prop: "jug" });
         if (pourAt(f)) {
           const u = q(((f / 30) % 1 + 1) % 1, 20);
-          out.fx.push({ key: `pour${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: 1.55, y: 0.15, z: 3.8, w: 1.4, h: 1.4, soft: true }); // ikut aliran baru di depan Raka
+          out.fx.push({ key: `pour${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: 1.62, y: 0.15, z: 3.28, w: 1.0, h: 1.0, soft: true }); // FIX5: ikut aliran baru (x 1,62, z 3,28) di samping Raka
         }
       }
       break;
@@ -130,31 +138,32 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
       put(R, rx, 0, rz, { mode: "stand", expr: "nervous", blink, headTilt: -12, shield: true }, sc);
       break;
     }
-    case 6: { // MEMANEN (golden): potong-cabut-angkat.
+    case 6: { // MEMANEN (FIX5, A1): tilt + crouch mengikuti siklus potong-cabut-angkat —
+      // dalam (tilt 24, crouch 0,7) saat memotong (p=0), tegak + berkas terangkat (p=1).
       if (f < 1020) {
-        // membungkuk ke tanaman (tilt 18) + reach: kedua tangan DI tanaman (kontak).
         const p = harvestP(f);
-        put(R, rx, 0, rz, { mode: "stand", expr: "grin", blink, tilt: 18, reach: true, phase: p });
+        put(R, rx, 0, rz, { mode: "stand", expr: "grin", blink, tilt: 14 + 10 * (1 - p), crouch: 0.3 + 0.4 * (1 - p), reach: true, phase: p });
       } else {
-        // berkas panen di tangan (prop "loaf" = bundel golden di depan dada) + senyum.
+        // berkas panen di tangan (prop "loaf" = BERKAS tangkai emas, FIX5 — dulu roti bulat) + senyum.
         const expr: Expr = f >= 1090 ? "laugh" : "grin";
-        put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 12, prop: "loaf" });
+        put(R, rx, 0, rz, { mode: "stand", expr, blink, tilt: 8, prop: "loaf" });
       }
       break;
     }
-    case 7: { // MEMIKUL karung ke lumbung: karung BERTUMPU di bahu (prop dunia, ikut rakaPos).
+    case 7: { // MEMIKUL karung ke lumbung (FIX5): karung BERTUMPU di bahu (prop dunia, lathe).
       if (walkingAt(7, f)) {
+        // langkah LEBAR (stride 1,1) + badan MIRING JELAS (leanAdd 7) + karung menekan bahu.
         const phase = ((f / 12) % 1 + 1) % 1;
-        sput(R, rx, 0, rz, { mode: "march", expr: "nervous", blink, phase, stride: 0.85 }, 1, true);
+        sput(R, rx, 0, rz, { mode: "march", expr: "nervous", blink, phase, stride: 1.1, leanAdd: 7 }, 1, true);
       } else {
-        // tiba di lumbung: badan miring menahan beban (tilt 10) + wajah menahan (pained).
-        put(R, rx, 0, rz, { mode: "stand", expr: "pained", blink, tilt: 10 });
+        // tiba di lumbung: badan miring menahan beban (tilt 16) + lutut menekuk + wajah menahan.
+        put(R, rx, 0, rz, { mode: "stand", expr: "pained", blink, tilt: 16, crouch: 0.5 });
       }
       break;
     }
-    case 8: { // MENUMPUK karung: membungkuk (tilt 15) + reach meletakkan karung DI tumpukan
-      // (kontak: tangan di atas pile) + tertawa; debu saat karung mendarat (sackDrop).
-      put(R, rx, 0, rz, { mode: "stand", expr: "laugh", blink, tilt: 15, reach: true });
+    case 8: { // MENUMPUK karung (FIX5): membungkuk DALAM (tilt 20, crouch 0,5) + reach
+      // meletakkan karung DI tumpukan (kontak: tangan di atas pile) + tertawa; debu saat mendarat.
+      put(R, rx, 0, rz, { mode: "stand", expr: f < 1410 ? "grin" : "laugh", blink, tilt: 20, crouch: 0.5, reach: true }); // FIX5 (A2): grin -> laugh di cut S8b
       const dr = sackDrop(f);
       if (dr > 0) {
         const u = q(1 - dr, 20);
