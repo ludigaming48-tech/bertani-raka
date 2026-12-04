@@ -123,7 +123,7 @@ export class RakaWorld {
   private clod: THREE.Mesh; private clod2: THREE.Mesh; private clod3: THREE.Mesh;
   private produce: THREE.Group; private birds: THREE.Group[] = [];
   private seedling: THREE.Group; private earlySprouts: THREE.Group;
-  private doorSacks: THREE.Mesh[] = [];
+  private doorSacks: THREE.Group[] = []; // FIX5: Group (makeSack lathe) — dulu Mesh (bola)
 
   constructor(kit: Kit) {
     const R = this.root;
