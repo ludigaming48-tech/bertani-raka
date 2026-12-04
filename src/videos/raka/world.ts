@@ -298,7 +298,7 @@ export class RakaWorld {
       this.doorSacks.push(sk);
     }
     // karung pikul (S7) — mengikuti rakaPos, di bahu; FIX5: lathe 0,6x (dulu bola 0,66x menekan pipi f1240)
-    this.carrySack = makeSack(M.sack, 0.55); // FIX5c: 0,6->0,55 (sebesar torso, dulu raksasa mengambang)
+    this.carrySack = makeSack(M.sack, 0.52); // FIX5e: 0,55->0,52 (dulu menutupi pipi/mulut f1240 ronde 3: permukaan depan karung 3D menonjol 0,3 m ke kamera, menutupi kartu)
     R.add(this.carrySack);
     // karung panen (S6) di samping Raka; FIX5: lathe (dulu bola raksasa f1020)
     this.harvSack = makeSack(M.sack, 0.62); // FIX5c: 0,7->0,62
@@ -567,7 +567,7 @@ export class RakaWorld {
       // BUKAN sumbu dunia: (rx+0,68, rz-0,10) melayang ~0,5 m dari bahu di f1160/f1240.
       // Alas di 1,12 (bahu ~1,15), tengah ~1,45, offset 0,42 m = overlap tepi kartu.
       const yaw = Math.atan2(cam.position.x - rx, cam.position.z - rz);
-      this.carrySack.position.set(rx + Math.cos(yaw) * 0.45, 1.05 + (walkingAt(7, f) ? 0.03 * Math.sin(f / 6) : 0), rz - Math.sin(yaw) * 0.45); // FIX5d: alas 1,12->1,05 + offset 0,42->0,45 (dulu menekan pipi f1240)
+      this.carrySack.position.set(rx + Math.cos(yaw) * 0.58, 1.02 + (walkingAt(7, f) ? 0.03 * Math.sin(f / 6) : 0), rz - Math.sin(yaw) * 0.58); // FIX5e: offset 0,45->0,58 (tepi dalam karung 0,58-0,27=0,31 m > tepi kepala 0,15 m — dulu 0,45-0,30=0,15 = tepat di tepi kepala, permukaan depan menutupi wajah)
       this.carrySack.rotation.z = walkingAt(7, f) ? -0.35 + Math.sin(f / 12) * 0.04 : -0.3;
       this.carrySack.rotation.y = Math.sin(f / 12) * 0.06;
     }

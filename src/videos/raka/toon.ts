@@ -510,8 +510,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // sampai ke tanah (di luar siluet torso, T.a ~89u), kaki kiri terlipat di bawah
     // badan. v1: kedua kaki pendek tersembunyi di balik torso = terbaca "berdiri".
     const sitLegs: [P2, P2, P2][] = [
-      [[300 + 15 * u, hipY], [300 + 100 * u, sole - 0.12 * HH], [300 + 115 * u, sole - 2 * u]], // FIX5c: lutut kanan DI TANAH di luar torso (dulu 118u/128u = tepi kanvas 600: kaki terpotong + tertutup rumpun f459)
-      [[300 - 15 * u, hipY], [300 - 100 * u, sole - 0.12 * HH], [300 - 115 * u, sole - 2 * u]], // FIX5c: lutut kiri DI TANAH di luar torso (dulu terlipat di balik torso = terbaca berdiri)
+      [[300 + 15 * u, hipY], [300 + 140 * u, sole - 0.12 * HH], [300 + 160 * u, sole - 2 * u]], // FIX5e: lutut 100u->140u + kaki 115u->160u — torso 236u lebar (x 182..418) MENUTUPI lutut 100u (x 200/400) di f459/f400 ronde 3; kini lutut (160/440) + kaki (140/460) KELUAR siluet = berlutut terbaca
+      [[300 - 15 * u, hipY], [300 - 140 * u, sole - 0.12 * HH], [300 - 160 * u, sole - 2 * u]], // FIX5e: sama kiri (dulu terlipat di balik torso)
     ];
     for (const [h, k, f] of sitLegs) {
       p.stroke(curve(h, k, f), legW, legCol);
