@@ -771,10 +771,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
       // a lighter top + 2 scoring slashes, sized like the jug (14u) so it reads
       // at a glance. NOT a plain dark ball (the S9 carbonised loaf is a 3D prop).
-      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u);
-      p.ell(hx, hy - 7 * u, 10 * u, 6 * u, "#d9a55c", 1.5 * u);
-      p.band([[hx - 8 * u, hy - 8 * u], [hx - 2 * u, hy - 4 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
-      p.band([[hx + 1 * u, hy - 9 * u], [hx + 7 * u, hy - 5 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u); // elips padat seperti kendi (dulu elips atas + 2 skor = donat berlubang di f1037)
       p.dot(hx, hy + 11 * u, 4 * u); // tangan di bawah bundel (dulu dot di tengah = donat di f1037)
     } else if (prop === "shard") {
       // P5: a pottery shard held up for the camera (S10b) — a curved terracotta
