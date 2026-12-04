@@ -27,7 +27,7 @@ const project = (p: V3, eye: V3, look: V3, roll: number, fovDeg: number) => {
 };
 
 const TREES: [string, number, number, number][] = [
-  ["tree_oak", -19, -3, 3.0], ["tree_default", -12, 8, 3.0], ["tree_cone", 12, 6, 3.6],
+  ["tree_oak", -19, -3, 3.0], ["tree_default", -12, 8, 3.0], ["tree_cone", 16, -10, 3.2], // FIX5c: sinkron world.ts
   ["tree_oak", 14, -6, 3.2], ["tree_default", -11, -20, 2.4], ["tree_cone", 6, -18, 3.8],
   ["tree_fat", -20, -12, 2.6], ["tree_oak", 18, 2, 3.4], ["tree_default", 0, -22, 3.2],
   ["tree_cone", -4, 14, 2.6], ["tree_fat", 17, 16, 2.8], ["tree_oak", -16, 12, 3.0],

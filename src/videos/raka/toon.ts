@@ -498,7 +498,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
   // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
   const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
-  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob - crouch * 0.06 * HH; // FIX5: crouch merendahkan badan
+  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob - crouch * 0.10 * HH; // FIX5c: crouch merendahkan badan 0,06->0,10 HH (dulu lutut tak terbaca f240/f360)
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
   const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
@@ -510,8 +510,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // sampai ke tanah (di luar siluet torso, T.a ~89u), kaki kiri terlipat di bawah
     // badan. v1: kedua kaki pendek tersembunyi di balik torso = terbaca "berdiri".
     const sitLegs: [P2, P2, P2][] = [
-      [[300 + 15 * u, hipY], [300 + 118 * u, sole - 0.14 * HH], [300 + 128 * u, sole - 4 * u]], // lutut kanan di tanah, menjulur
-      [[300 - 15 * u, hipY], [300 - 52 * u, hipY + 0.5 * HH], [300 - 78 * u, sole - 6 * u]], // kaki kiri terlipat
+      [[300 + 15 * u, hipY], [300 + 100 * u, sole - 0.12 * HH], [300 + 115 * u, sole - 2 * u]], // FIX5c: lutut kanan DI TANAH di luar torso (dulu 118u/128u = tepi kanvas 600: kaki terpotong + tertutup rumpun f459)
+      [[300 - 15 * u, hipY], [300 - 100 * u, sole - 0.12 * HH], [300 - 115 * u, sole - 2 * u]], // FIX5c: lutut kiri DI TANAH di luar torso (dulu terlipat di balik torso = terbaca berdiri)
     ];
     for (const [h, k, f] of sitLegs) {
       p.stroke(curve(h, k, f), legW, legCol);
@@ -536,8 +536,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
     for (const [side, ph] of [[-1, 0], [1, 0.5]] as const) {
       const up = Math.max(0, Math.sin(two * (phase + ph))) * L;
-      const hx = 300 + side * 15 * u, fx = 300 + side * (22 + 14 * crouch) * u, fy = sole - 4 * u - up;
-      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16 + crouch * 18 * u), (hipY + fy) / 2 - up * 0.08 + crouch * 0.05 * HH]; // FIX5: crouch = lutut menekuk keluar + kaki melebar
+      const hx = 300 + side * 15 * u, fx = 300 + side * (22 + 20 * crouch) * u, fy = sole - 4 * u - up; // FIX5c: kaki melebar 14->20*crouch
+      const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16 + crouch * 30 * u), (hipY + fy) / 2 - up * 0.08 + crouch * 0.08 * HH]; // FIX5c: crouch = lutut menekuk keluar 18->30u + turun 0,08 HH (dulu kaki lurus di f240/f360)
       p.stroke(curve([hx, hipY], k, [fx, fy]), legW, legCol);
       footStroke(p, [fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u], footW, footCol);
     }
@@ -787,14 +787,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy + 13 * u, 4 * u); // tangan MENGGENGGAM bawah kendi (dulu dot 5,5u di tengah elips = donat berlubang di f690)
     } else if (prop === "loaf") {
-      // FIX5: berkas panen (S6) — BUKAN roti bulat (v1: bola oranye di tangan f1020).
-      // 5 tangkai emas mengipas ke atas dari tangan + butir kuning di ujung + ikat jerami.
-      for (let k = -2; k <= 2; k++) {
-        p.band([[hx, hy + 6 * u], [hx + k * 9 * u, hy - 30 * u]], "#c89a3a", 3 * u, 1 * u, "round");
-        p.dot(hx + k * 9 * u, hy - 32 * u, 4.5 * u, "#e8c832");
-        p.dot(hx + k * 9 * u, hy - 24 * u, 3.5 * u, "#d9a83c");
+      // FIX5c: berkas panen LEBIH BESAR (S6) — v1 5 tangkai kecil (~100px di f1037).
+      // 7 tangkai emas mengipas ke atas dari tangan + butir kuning di ujung + ikat jerami.
+      for (let k = -3; k <= 3; k++) {
+        p.band([[hx, hy + 6 * u], [hx + k * 11 * u, hy - 42 * u]], "#c89a3a", 3.5 * u, 1 * u, "round");
+        p.dot(hx + k * 11 * u, hy - 44 * u, 5.5 * u, "#e8c832");
+        p.dot(hx + k * 11 * u, hy - 34 * u, 4.5 * u, "#d9a83c");
       }
-      p.band([[hx - 12 * u, hy - 2 * u], [hx + 12 * u, hy - 2 * u]], "#8a6a2a", 3 * u, 1 * u, "round"); // ikat jerami
+      p.band([[hx - 14 * u, hy - 2 * u], [hx + 14 * u, hy - 2 * u]], "#8a6a2a", 3 * u, 1 * u, "round"); // ikat jerami
       p.dot(hx, hy + 11 * u, 4 * u); // tangan di bawah berkas
     } else if (prop === "shard") {
       // P5: a pottery shard held up for the camera (S10b) — a curved terracotta

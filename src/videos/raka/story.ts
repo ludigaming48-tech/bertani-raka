@@ -172,7 +172,7 @@ const S3a = (f: number) => dolly([3.4, 1.0, 6.1], [0, 0.55, 2], pushK(f, 391, 0.
 const S3aCU = (f: number) => dolly([2.05, 0.78, 4.9], [0, 0.5, 2], pushK(f, 425, 0.0025), { fov: 35 }); // FIX5b: mundur sedikit (dulu [1.9,0.7,4.6]/fov 34: puncak OUT 1,01 di f459)
 const S3b = (f: number) => dolly([5.0, 0.85, 4.4], [0, 0.45, 2], pushK(f, 460, 0.0025), { fov: 38 }); // FIX5: dari samping-depan rendah (dulu [6.5,1.2,2.0] profil jauh — lutut tak terbaca, Raka terbaca berdiri tegak di f480/f510)
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
-const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); };
+const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx - 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); }; // FIX5c: kamera ke BARAT Raka (dulu +4,5 timur: sumur (9,9) tepat di garis kamera-Raka, Raka tertutup sumur di f540 — hanya kepala terlihat)
 const S4b = (f: number) => dolly([2.9, 1.5, 6.9], [0.95, 0.95, 3], pushK(f, 620, 0.0018), { fov: 36, roll: -0.02 }); // FIX5b: look naik 0,85->0,95 (dulu puncak OUT 1,00 di f690); aliran tetap di kanan Raka
 // S5 menatap langit (PASANGAN S9 — kunci IDENTIK dengan S9a/S9b)
 const S5a = (f: number) => dolly([3.6, 1.75, 7.2], [0, 1.4, 2], pushK(f, 711, 0.002), { fov: 40 });
