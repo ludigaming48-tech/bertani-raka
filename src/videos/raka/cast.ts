@@ -105,7 +105,7 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
     }
     case 3: { // MENANAM: KNEEL (mode "sit" menurunkan torso) + membungkuk (tilt 15, headTilt 10)
       // + reach + touch: SATU TANGAN MENYENTUH TANAH (hy = sole - 0,22*HH, fix D9b).
-      put(R, rx, 0, rz, { mode: "sit", expr: "neutral", blink, tilt: 15, headTilt: 10, reach: true, touch: true });
+      put(R, rx, 0, rz, { mode: "sit", expr: "neutral", blink, tilt: 8, headTilt: 6, reach: true, touch: true }); // FIX4: tilt 15->8 — lean 15 mengangkat tangan reach dari garis tanah (tangan di f470/f520 hanya setinggi pinggul, bukan sentuh tanah)
       break;
     }
     case 4: { // MEMIKUL ember + MENYIRAM

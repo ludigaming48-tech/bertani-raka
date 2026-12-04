@@ -69,7 +69,7 @@ export const SUMUR: V3 = [9, 0, 9];
 export const WALK_S4_FROM: V3 = [9, 0, 9];
 export const WALK_S4_TO: V3 = [1, 0, 3];
 export const WALK_S7_FROM: V3 = [-2, 0, 1];
-export const WALK_S7_TO: V3 = [-2.5, 0, -6.5]; // tiba di tumpukan (dulu sudut lumbung (-4,5,-4,5) — terhalang dinding)
+export const WALK_S7_TO: V3 = [-2.0, 0, -5.5]; // FIX4: tiba DI SAMPING tumpukan (dulu [-2.5,0,-6.5] = tepat di titik pile — kaki tenggelam di karung f1240/f1300)
 
 /** posisi kaki Raka (x,y,z) per shot/frame — SATU sumber untuk cast + world + probe NDC */
 export const rakaPos = (id: number, f: number): V3 => {
@@ -168,7 +168,8 @@ const S2a = (f: number) => dolly([5.5, 1.9, 6.6], [1, 1.0, 1], pushK(f, 131, 0.0
 const S2b = (f: number) => dolly([3.4, 0.9, 4.8], [1, 0.7, 1], pushK(f, 240, 0.0025), { fov: 38, roll: -0.03 });
 const S2c = (f: number) => dolly([3.2, 1.35, 4.9], [1, 0.9, 1], pushK(f, 320, 0.002), { fov: 34 });
 // S3 tanam: medium membungkuk -> cut CU tangan di tanah
-const S3a = (f: number) => dolly([4.6, 1.7, 8.2], [0, 0.8, 2], pushK(f, 391, 0.002), { fov: 40 });
+const S3a = (f: number) => dolly([4.0, 1.3, 7.0], [0, 0.5, 2], pushK(f, 391, 0.002), { fov: 40 }); // FIX4: lebih dekat+rendah (dulu [4.6,1.7,8.2] — kneel tak terbaca di f400)
+const S3aCU = (f: number) => dolly([2.2, 0.8, 5.2], [0, 0.6, 2], pushK(f, 425, 0.002), { fov: 36 }); // FIX4: CU tangan di tanah (janji komentar lama — dulu tak ada cut CU di S3a)
 const S3b = (f: number) => dolly([6.5, 1.2, 2.0], [0, 0.5, 2], pushK(f, 460, 0.002), { fov: 38 }); // PROFIL menyusuri celah z=2: tangan sentuh tanah terbaca (tanpa muka bed di depan); S3b lama high-angle: tangan tenggelam di balik bed 0,335
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
 const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); };
@@ -182,7 +183,7 @@ const S6b = (f: number) => dolly([2.4, 1.7, 6.6], [-2, 0.9, 1], pushK(f, 1020, 0
 const S6c = (f: number) => dolly([2.2, 1.7, 6.4], [-2, 0.9, 1], pushK(f, 1090, 0.002), { fov: 34 }); // mundur+naik: rumpun f1140 menutup 1/2 frame (Raka 74,6% -> ~49%)
 // S7 pikul: tracking samping ke lumbung -> cut depan karung di bahu
 const S7a = (f: number) => { const [wx, , wz] = rakaPos(7, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.2, wz], pushK(f, 1155, 0.002), { fov: 40 }); };
-const S7b = (f: number) => dolly([-0.5, 1.7, -1.5], [-2.5, 1.3, -6.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 }); // ke tumpukan baru, dari tenggara terbuka
+const S7b = (f: number) => dolly([0.5, 1.7, -1.0], [-2.0, 1.3, -5.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 }); // FIX4: ke Raka di samping tumpukan (dulu look [-2.5,1.3,-6.5] = titik pile)
 // S8 tumpuk: medium pintu lumbung + tumpukan -> cut CU karung mendarat
 const S8a = (f: number) => dolly([2.0, 2.0, -0.5], [-2.5, 1.1, -7], pushK(f, 1319, 0.002), { fov: 42 }); // pintu lumbung + tumpukan dari tenggara
 const S8b = (f: number) => dolly([1.5, 1.6, -1.5], [-2.2, 1.0, -6.5], pushK(f, 1410, 0.002), { fov: 34, roll: -0.04 }); // CU karung mendarat, mundur: Raka 80,7% di f1480 dgn kamera lama
@@ -214,7 +215,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   3: [
     { f: 391, s: S3a },
-    { f: 460, cut: true, s: S3b }, // cut CU tangan menanam
+    { f: 425, cut: true, s: S3aCU }, // FIX4: cut CU tangan di tanah (f425-459)
+    { f: 460, cut: true, s: S3b }, // cut profil menyusuri celah
   ],
   4: [
     { f: 532, s: S4a }, // tracking jalan dari sumur

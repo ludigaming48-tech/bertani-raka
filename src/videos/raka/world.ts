@@ -236,7 +236,7 @@ export class RakaWorld {
       this.doorSacks.push(sk);
     }
     // karung pikul (S7) — mengikuti rakaPos, di bahu
-    this.carrySack = new THREE.Group(); this.carrySack.scale.setScalar(0.72); // karung pikul 0,72x (dulu 0,78 masih menyentuh tepi wajah di f1300)
+    this.carrySack = new THREE.Group(); this.carrySack.scale.setScalar(0.66); // FIX4: karung pikul 0,66x (dulu 0,72 masih menyentuh tepi wajah di f1240/f1300)
     const cs = new THREE.Mesh(sackGeo, M.sack); cs.scale.set(1, 0.72, 0.8); this.carrySack.add(cs);
     const tie = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 8), M.sack); tie.position.y = 0.45; this.carrySack.add(tie);
     R.add(this.carrySack);
