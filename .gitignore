@@ -1,0 +1,5 @@
+node_modules/
+remotion-tmp/
+out/
+*.log
+.DS_Store
