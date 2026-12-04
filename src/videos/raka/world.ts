@@ -170,7 +170,7 @@ export class RakaWorld {
       bamboo: lam("rakaBamboo", () => ({ color: "#c8a05e" })),
       steel: phong("rakaSteel", () => ({ color: "#8d949c", specular: "#c9ccd2", shininess: 45 })), // F-06: bilah cangkul + ember mengkilap
       bucket: phong("rakaBucket", () => ({ color: "#5a7a9a", specular: "#a8c4d8", shininess: 60 })),
-      water: new THREE.MeshBasicMaterial({ color: "#7fb2d9", transparent: true, opacity: 0.85 }),
+      water: new THREE.MeshBasicMaterial({ color: "#4a90d9", transparent: true, opacity: 0.9 }), // lebih pekat: air S4 tak terbaca
       wet: new THREE.MeshBasicMaterial({ color: "#5a3d1e", transparent: true, opacity: 0.0 }),
       dark: lam("rakaDark", () => ({ color: "#2a1f14" })),
       leaf: lam("rakaLeaf", () => ({ color: "#4e8a3a" })),
@@ -201,6 +201,9 @@ export class RakaWorld {
       tuft.position.set(-7 + k * 2 + ((b * 13) % 3) * 0.3, 0.55, BED_Z[b] + ((k * 29) % 3 - 1) * 0.3);
       tuft.rotation.y = ((b * 8 + k) * 0.7) % Math.PI; tuft.scale.setScalar(0.01); R.add(tuft);
       this.plants.push(tuft);
+      const tuft2 = new THREE.Mesh(tuftGeo, this.plantMat); // bidang silang ke-2 (komentar lama klaim 2 bidang, kode hanya 1)
+      tuft2.position.copy(tuft.position); tuft2.rotation.y = tuft.rotation.y + Math.PI / 2; tuft2.scale.setScalar(0.01); R.add(tuft2);
+      this.plants.push(tuft2);
     }
     // ---- lumbung kayu (planksHD + atap thatch) ----
     const barn = new THREE.Group(); barn.position.set(LUMBUNG[0], 0, LUMBUNG[2]);
@@ -226,7 +229,7 @@ export class RakaWorld {
     }
     for (let i = 0; i < 2; i++) { // karung di dalam pintu (terlihat S8/S9)
       const sk = new THREE.Mesh(sackGeo, M.sack);
-      sk.scale.set(1, 0.72, 0.8); sk.position.set(LUMBUNG[0] - 0.6 + i * 1.2, 0.32, LUMBUNG[2] + 2.0); R.add(sk);
+      sk.scale.set(1, 0.72, 0.8); sk.position.set(LUMBUNG[0] - 0.6 + i * 1.2, 0.4, LUMBUNG[2] + 3.0); R.add(sk); // DEPAN pintu (z=-4,0), dulu z=-5,0 = DI DALAM lumbung, tak terlihat
       this.doorSacks.push(sk);
     }
     // karung pikul (S7) — mengikuti rakaPos, di bahu
@@ -271,9 +274,9 @@ export class RakaWorld {
     const lantern = kitClone(kit, "lantern", 0.7);
     if (lantern) { lantern.position.set(LUMBUNG[0] + 1.4, 0, LUMBUNG[2] + 2.6); R.add(lantern); }
     // ---- cangkul tertancap (S1, tepi bedengan) + gumpal tanah (S2) ----
-    const hoe = new THREE.Group(); hoe.position.set(0.9, 0, 2.4); hoe.rotation.z = -0.35;
+    const hoe = new THREE.Group(); hoe.position.set(1.9, 0, 1.9); hoe.rotation.z = -0.35; // depan Raka S2 (dulu (0,9,2,4) = tepi frame, bilah tersembunyi)
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), M.bamboo); handle.position.y = 0.75; hoe.add(handle);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), M.steel); blade.position.y = 0.05; blade.rotation.x = 0.3; hoe.add(blade);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), M.steel); blade.position.y = 0.12; blade.rotation.x = 0.3; hoe.add(blade); // bilah setengah keluar tanah, terbaca
     R.add(hoe);
     this.clod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16), M.soilDark);
     this.clod.position.set(1.6, 0.1, 1.0); R.add(this.clod);
@@ -291,7 +294,7 @@ export class RakaWorld {
     }
     R.add(this.poleRig);
     // ---- aliran air + cipratan + tanah basah (S4b) ----
-    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.2, 8), M.water);
+    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.2, 8), M.water); // tebal 2x: dulu r 0,035 tak terbaca di f620/f690
     this.stream.position.set(1.75, 0.65, 2.5); this.stream.rotation.z = 0.25; R.add(this.stream);
     this.splashDisc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), M.water);
     this.splashDisc.rotation.x = -Math.PI / 2; this.splashDisc.position.set(1.9, 0.03, 2.6); R.add(this.splashDisc);
@@ -400,8 +403,8 @@ export class RakaWorld {
     const golden = id >= 6;
     this.plantMat.color.set(golden ? "#e0a83c" : "#5da24a");
     this.plants.forEach((pl, i) => {
-      const g = sprout * (golden ? 2.0 : 1.0) * (0.7 + ((i * 37) % 10) / 25);
-      pl.scale.set(g, g * (golden ? 1.6 : 1.0), g);
+      const g = sprout * (golden ? 1.15 : 1.0) * (0.7 + ((i * 37) % 10) / 25);
+      pl.scale.set(g, g * (golden ? 1.1 : 1.0), g); // CAP: golden dulu 2,0x1,6 -> rumpun 2,4 m menutup lensa S6-S10; kini maks ~0,97 m
       pl.visible = sprout > 0.02;
     });
     // ---- cast ----

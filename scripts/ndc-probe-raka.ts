@@ -3,6 +3,10 @@
 // Proyeksi perspektif manual (lookAt + roll + fov vertikal, aspek 1080/1920).
 // Gate: semua titik kunci |ndc|<=1; Raka >=20% tinggi frame di titik aksi;
 // close-up wajah >=20% (kepala ~0,33m dari 2,16m kartu).
+// Gate OKLUSI (baru 4 Des, pasca-stills v1): sinar kamera->titik kunci TIDAK BOLEH
+// menembus AABB lumbung (dinding 6x3,2x5 di LUMBUNG) — probe lama hanya memproyeksi,
+// sehingga Raka S7/S8 yang bersembunyi di balik dinding lolos sebagai "IN" (v1 FAIL:
+// S8 f1330/1408/1410/1480 tanpa Raka; S7b f1300 Raka tertutup karung+sudut).
 // Skala kartu Raka per shot (cast.ts): S1 f<60:1,0 else 1,2; S5 f<820:1,2 else 1,5;
 // S9 f<1610:1,2 else 1,5; lainnya 1,0.
 import { camAt, rakaPos, SHOTS, STILL_FRAMES, LUMBUNG, PILE, SUMUR, GUBUK } from "../src/videos/raka/story.ts";
@@ -29,6 +33,23 @@ const project = (p: V3, eye: V3, look: V3, roll: number, fovDeg: number) => {
   return { x: x / (depth * tanH * aspect), y: y / (depth * tanH), behind: false };
 };
 
+// Lumbung = kotak dinding 6 (x) x 3,2 (y) x 5 (z), pusat LUMBUNG [-7,0,-7].
+const BARN: { min: V3; max: V3 } = { min: [LUMBUNG[0] - 3, 0, LUMBUNG[2] - 2.5], max: [LUMBUNG[0] + 3, 3.2, LUMBUNG[2] + 2.5] };
+// Slab test: true bila segmen eye->p memasuki kotak SEBELUM mencapai p (t<0,999),
+// atau p/eye sendiri di dalam kotak. d[i]==0 -> sumbu itu tak membatasi.
+const segHitsBox = (eye: V3, p: V3, box: { min: V3; max: V3 }): boolean => {
+  let tmin = 0, tmax = 1;
+  for (let i = 0 as 0 | 1 | 2; i < 3; i++) {
+    const d = p[i] - eye[i];
+    if (Math.abs(d) < 1e-9) { if (eye[i] < box.min[i] || eye[i] > box.max[i]) return false; continue; }
+    let t1 = (box.min[i] - eye[i]) / d, t2 = (box.max[i] - eye[i]) / d;
+    if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return false;
+  }
+  return tmin < 0.999 && tmax > 0.001;
+};
+
 const rakaScale = (id: number, f: number) => {
   if (id === 1) return f < 60 ? 1.0 : 1.2;
   if (id === 5) return f < 820 ? 1.2 : 1.5;
@@ -52,7 +73,8 @@ const keyPoints = (id: number, f: number): [string, V3, boolean][] => {
   ];
   if (id === 1) pts.push(["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false], ["gubuk", [GUBUK[0], 1.5, GUBUK[2]], false]);
   if (id === 4) pts.push(["sumur", [SUMUR[0], 1, SUMUR[2]], false]);
-  if (id === 8 || id === 9) pts.push(["tumpukan", [PILE[0] + 0.5, 0.8, PILE[2]], true], ["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]);
+  if (id === 8) pts.push(["tumpukan", [PILE[0] + 0.5, 0.8, PILE[2]], true], ["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]);
+  if (id === 9) pts.push(["karung-pintu", [LUMBUNG[0], 0.8, LUMBUNG[2] + 3.0], true], ["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]); // S9: isi lumbung = karung di depan pintu (tumpukan di luar frame S9)
   if (id === 10 && f >= 1730) pts.push(["lumbung", [LUMBUNG[0], 2, LUMBUNG[2]], false]);
   return pts;
 };
@@ -68,10 +90,12 @@ const check = (frames: number[], label: string) => {
     for (const [name, p, must] of keyPoints(id, f)) {
       const n = project(p, cam.pos, cam.look, cam.roll, cam.fov);
       const inF = !n.behind && Math.abs(n.x) <= 1 && Math.abs(n.y) <= 1;
+      const occl = must && !n.behind && segHitsBox(cam.pos, p, BARN); // hanya titik must (lumbung = info, pusatnya di dalam kotak)
       if (name === "raka-kaki") feet = n;
       if (name === "raka-kepala") head = n;
-      rows.push(`${name}(${n.behind ? "BEHIND" : n.x.toFixed(2) + "," + n.y.toFixed(2)})${inF ? "" : must ? " OUT!" : " out"}`);
+      rows.push(`${name}(${n.behind ? "BEHIND" : n.x.toFixed(2) + "," + n.y.toFixed(2)})${occl ? " OCCLUDED!" : ""}${inF ? "" : must ? " OUT!" : " out"}`);
       if (must && !inF) fails++;
+      if (must && occl) fails++;
     }
     if (feet && head && !feet.behind && !head.behind) headFrac = (head.y - feet.y) / 2;
     const action = [2, 3, 4, 6, 7, 8].includes(id);
@@ -86,7 +110,8 @@ let fails = 0;
 console.log("== NDC probe RakaShort (gate: titik kunci IN, Raka aksi >=20%) ==");
 fails += check([30, ...STILL_FRAMES, 1790], "MID "); // + S1a wide f30 + S10b crane f1790
 // gestur baru: awal/tengah/akhir tiap gestur (D9 gate 3 still)
-fails += check([150, 240, 360, // S2 cangkul: hantaman awal/tengah/akhir
+fails += check([150, 240, 360, // S2 cangkul: awal/tengah/akhir siklus (k=0, terangkat)
+  156, 246, 366, // S2 HANTAMAN (kick+6: pick menancap + gumpal melonjak) — v1 tak dicek
   400, 460, 520, // S3 tanam
   540, 620, 690, // S4 siram (jalan / awal siram / akhir siram)
   950, 1037, 1140, // S6 panen

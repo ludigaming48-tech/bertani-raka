@@ -59,15 +59,17 @@ export const STILL_FRAMES = SHOTS.map((s) => Math.floor((s.a + s.b) / 2)); // 63
 // Lumbung digeser ke (-7,0,-7): di medium S5/S9 (fov 40, horizontal ~13 derajat
 // setengah-sudut) lumbung HARUS dekat sumbu pandang supaya masuk frame di belakang
 // Raka — di (-15,-12) sudutnya ~41 derajat = di luar frame. Gubuk di (2,0,-16)
-// (sumbu pandang S1a). Pintu lumbung menghadap ladang (+x/+z), tumpukan di (-6,0,-5.5).
+// (sumbu pandang S1a). Pintu lumbung menghadap ladang (+x/+z, bidang +z di z=-4,5),
+// tumpukan di (-2,5,0,-7) — di LUAR lumbung, timur pintu (dulu (-6,-5,5) DI DALAM
+// footprint lumbung x -10..-4 / z -9,5..-4,5 sehingga karung + Raka S8 tak terlihat).
 export const LUMBUNG: V3 = [-7, 0, -7];
 export const GUBUK: V3 = [2, 0, -16];
-export const PILE: V3 = [-6, 0, -5.5];
+export const PILE: V3 = [-2.5, 0, -7]; // timur lumbung (x>-4), luar bedengan (z<-5,65) — tanah terbuka
 export const SUMUR: V3 = [9, 0, 9];
 export const WALK_S4_FROM: V3 = [9, 0, 9];
 export const WALK_S4_TO: V3 = [1, 0, 3];
 export const WALK_S7_FROM: V3 = [-2, 0, 1];
-export const WALK_S7_TO: V3 = [-4.5, 0, -4.5];
+export const WALK_S7_TO: V3 = [-2.5, 0, -6.5]; // tiba di tumpukan (dulu sudut lumbung (-4,5,-4,5) — terhalang dinding)
 
 /** posisi kaki Raka (x,y,z) per shot/frame — SATU sumber untuk cast + world + probe NDC */
 export const rakaPos = (id: number, f: number): V3 => {
@@ -78,7 +80,7 @@ export const rakaPos = (id: number, f: number): V3 => {
     case 4: { const u = smooth((f - 532) / 88); return [WALK_S4_FROM[0] + (WALK_S4_TO[0] - WALK_S4_FROM[0]) * u, 0, WALK_S4_FROM[2] + (WALK_S4_TO[2] - WALK_S4_FROM[2]) * u]; }
     case 6: return [-2, 0, 1];
     case 7: { const u = smooth((f - 1155) / 85); return [WALK_S7_FROM[0] + (WALK_S7_TO[0] - WALK_S7_FROM[0]) * u, 0, WALK_S7_FROM[2] + (WALK_S7_TO[2] - WALK_S7_FROM[2]) * u]; }
-    case 8: return [-4.5, 0, -4.5];
+    case 8: return [-2.0, 0, -6.0]; // di tumpukan, tenggara pile (dulu (-4,5,-4,5) = sudut lumbung)
     default: return [0, 0, 2];
   }
 };
@@ -167,7 +169,7 @@ const S2b = (f: number) => dolly([3.4, 0.9, 4.8], [1, 0.7, 1], pushK(f, 240, 0.0
 const S2c = (f: number) => dolly([3.2, 1.35, 4.9], [1, 0.9, 1], pushK(f, 320, 0.002), { fov: 34 });
 // S3 tanam: medium membungkuk -> cut CU tangan di tanah
 const S3a = (f: number) => dolly([4.6, 1.7, 8.2], [0, 0.8, 3], pushK(f, 391, 0.002), { fov: 40 });
-const S3b = (f: number) => dolly([2.1, 1.0, 6.2], [0, 0.45, 3], pushK(f, 460, 0.0025), { fov: 34, roll: 0.03 });
+const S3b = (f: number) => dolly([2.0, 2.6, 6.0], [0, 0.7, 3], pushK(f, 460, 0.0025), { fov: 36, roll: 0.03 }); // HIGH-ANGLE: y 2,6 + look 0,7 — kepala kepotong di f460/f520 dgn S3b lama; tangan 10% frame di atas ridge
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
 const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); };
 const S4b = (f: number) => dolly([2.6, 1.5, 6.8], [1, 0.9, 3], pushK(f, 620, 0.0015), { fov: 36, roll: -0.02 });
@@ -176,14 +178,14 @@ const S5a = (f: number) => dolly([3.6, 1.75, 7.2], [0, 1.4, 2], pushK(f, 711, 0.
 const S5b = (f: number) => dolly([1.7, 1.85, 5.2], [0, 1.6, 2], pushK(f, 820, 0.0025), { fov: 34, roll: -0.03 });
 // S6 panen golden: wide-medium ladang emas -> cut medium memanen -> glide CU berkas
 const S6a = (f: number) => dolly([4.5, 2.0, 7.5], [-2, 1.0, 1], pushK(f, 924, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([1.6, 1.6, 5.8], [-2, 0.9, 1], pushK(f, 1020, 0.0025), { fov: 38, roll: 0.04 });
-const S6c = (f: number) => dolly([0.1, 1.35, 4.4], [-2, 1.0, 1], pushK(f, 1090, 0.002), { fov: 34 });
+const S6b = (f: number) => dolly([2.4, 1.7, 6.6], [-2, 0.9, 1], pushK(f, 1020, 0.0025), { fov: 38, roll: 0.04 }); // menjauh dari rumpun z=5
+const S6c = (f: number) => dolly([2.2, 1.7, 6.4], [-2, 0.9, 1], pushK(f, 1090, 0.002), { fov: 34 }); // mundur+naik: rumpun f1140 menutup 1/2 frame (Raka 74,6% -> ~49%)
 // S7 pikul: tracking samping ke lumbung -> cut depan karung di bahu
 const S7a = (f: number) => { const [wx, , wz] = rakaPos(7, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.2, wz], pushK(f, 1155, 0.002), { fov: 40 }); };
-const S7b = (f: number) => dolly([-2.0, 1.7, 0.6], [-4.5, 1.3, -4.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 });
+const S7b = (f: number) => dolly([-0.5, 1.7, -1.5], [-2.5, 1.3, -6.5], pushK(f, 1240, 0.0025), { fov: 36, roll: 0.03 }); // ke tumpukan baru, dari tenggara terbuka
 // S8 tumpuk: medium pintu lumbung + tumpukan -> cut CU karung mendarat
-const S8a = (f: number) => dolly([0.6, 2.1, 1.6], [-5.5, 1.2, -5.5], pushK(f, 1319, 0.002), { fov: 42 });
-const S8b = (f: number) => dolly([-2.1, 1.35, -0.7], [-5.5, 1.0, -5.5], pushK(f, 1410, 0.002), { fov: 34, roll: -0.04 });
+const S8a = (f: number) => dolly([2.0, 2.0, -0.5], [-2.5, 1.1, -7], pushK(f, 1319, 0.002), { fov: 42 }); // pintu lumbung + tumpukan dari tenggara
+const S8b = (f: number) => dolly([1.5, 1.6, -1.5], [-2.2, 1.0, -6.5], pushK(f, 1410, 0.002), { fov: 34, roll: -0.04 }); // CU karung mendarat, mundur: Raka 80,7% di f1480 dgn kamera lama
 // S9 lumbung penuh — FRAMING SAMA PERSIS DENGAN S5 (P5): geometri + fov + roll + laju
 // push-in IDENTIK, hanya f0 digeser ke awal S9 (bila memakai S5a apa adanya,
 // pushK(f,711) di f1502+ akan menabrak Raka — kamera 6x lebih dekat).

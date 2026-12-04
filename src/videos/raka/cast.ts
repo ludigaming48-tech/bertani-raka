@@ -167,7 +167,7 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
       const sc = f < 1610 ? 1.2 : 1.5;
       const expr: Expr = f >= 1610 ? "relief_open" : "relief";
       put(R, rx, 0, rz, { mode: "stand", expr, blink }, sc);
-      put({ i: 21, o: FOLK[1], okey: "folk1" }, -5.8, 0, -5.2, { mode: "stand", expr: "smile", blink }, 1.0);
+      put({ i: 21, o: FOLK[1], okey: "folk1" }, -5.0, 0, -4.0, { mode: "stand", expr: "smile", blink }, 1.0); // dulu (-5,8,-5,2) DI DALAM lumbung, tak terlihat
       put({ i: 22, o: FOLK[3], okey: "folk3" }, -3.2, 0, -6.0, { mode: "stand", expr: "relief", blink }, 1.0);
       break;
     }

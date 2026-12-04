@@ -496,26 +496,23 @@ export const roofHD = (col: string, slate = false) => ctex("roofHD" + col, 1024,
  *  broad soft variation (autocorrelation ~40 px at 1080p, +-4 L*), sparse tufts and flowers, low fine noise.
  *  Ours had the right hue (#6dad37) but only fine uniform noise (autocorrelation 6 px). */
 export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
+  // RUMPUN BILAH, BUKAN PAPAN: latar TRANSPARAN (dulu fillRect #73b23d penuh ->
+  // alphaTest tak memotong apa-apa, tiap rumpun jadi papan hijau raksasa di S3-S10).
+  // Bilah tumbuh dari bawah kanvas; warna pucat supaya x color #5da24a/#e0a83c = hijau/emas.
   const S = 1024;
-  g.fillStyle = "#73b23d"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 16; i++) {
-    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 120, 320), light = r() > 0.5;
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "140,198,80" : "92,154,48", 0.35));
+  g.lineCap = "round"; g.lineJoin = "round";
+  const GREENS = ["#c4ec9e", "#a5da62", "#8fce6a", "#7cc24f", "#d6f2b0"];
+  for (let i = 0; i < 260; i++) { // ~260 bilah per rumpun
+    const x = U(r, 0, S), base = S - U(r, 0, 60), h = U(r, 320, 780), lean = U(r, -90, 90), w = U(r, 5, 12);
+    g.strokeStyle = pick(r, GREENS); g.globalAlpha = U(r, 0.85, 1);
+    g.lineWidth = w;
+    g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + lean * 0.4, base - h * 0.6, x + lean, base - h); g.stroke();
   }
-  g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
-  for (let i = 0; i < 1400; i++) { // tufts ~90 per m2
-    const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 7, 16), lean = U(r, -3, 3), light = r() < 0.4;
-    wrap2(S, S, x, y, 20, (xx, yy) => {
-      g.strokeStyle = light ? "rgba(165,218,98,0.35)" : "rgba(78,138,38,0.45)";
-      g.beginPath(); g.moveTo(xx - 3 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 3 + lean, yy - h * 0.8); g.stroke();
-    });
-  }
-  for (let i = 0; i < 12; i++) { // flowers ~0.75 per m2
-    const x = U(r, 0, S), y = U(r, 0, S), c = pick(r, ["#f7f3e8", "#f4d24a", "#f3a9bb", "#f7f3e8"]);
-    wrap2(S, S, x, y, 8, (xx, yy) => {
-      g.fillStyle = c; g.beginPath(); g.arc(xx, yy, 3.5, 0, TAU); g.fill();
-      g.fillStyle = "rgba(240,190,60,0.9)"; g.beginPath(); g.arc(xx, yy, 1.3, 0, TAU); g.fill();
-    });
+  g.globalAlpha = 1;
+  for (let i = 0; i < 10; i++) { // bunga kecil di antara bilah
+    const x = U(r, 0, S), y = U(r, S * 0.4, S), c = pick(r, ["#f7f3e8", "#f4d24a", "#f3a9bb"]);
+    g.fillStyle = c; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill();
+    g.fillStyle = "rgba(240,190,60,0.9)"; g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill();
   }
 });
 
