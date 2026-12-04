@@ -1,7 +1,7 @@
 // Render stills eksplisit RakaShort (1 frame per shot) via renderStill.
 // Usage: node scripts/render-stills-raka.mjs <outDir> <f1,f2,...> [scale]
 // Output: <outDir>/S{n}-f{f}.jpg  (n dari batas shot story.ts)
-// Daftar default = mid tiap shot: 66,271,479,635,835,1070,1276,1450,1632,1781
+// Daftar default = mid tiap shot (3D, 1795f): 63,259,459,619,815,1037,1235,1408,1589,1737
 import fs from "node:fs";
 import path from "node:path";
 import { globSync } from "node:fs";
@@ -13,14 +13,14 @@ fs.mkdirSync(remTmp, { recursive: true });
 process.env.TEMP = process.env.TMP = process.env.REMOTION_TMP = remTmp;
 
 const outDir = path.resolve(process.argv[2] || "out/raka/stills");
-const frames = (process.argv[3] || "66,271,479,635,835,1070,1276,1450,1632,1781").split(",").map(Number);
+const frames = (process.argv[3] || "63,259,459,619,815,1037,1235,1408,1589,1737").split(",").map(Number);
 const scale = process.argv[4] ? Number(process.argv[4]) : 1;
 const inputProps = process.argv[5] ? JSON.parse(process.argv[5]) : {};
 fs.mkdirSync(outDir, { recursive: true });
 
-// batas shot (story.ts): S1 0-132, S2 133-410, S3 411-547, S4 548-723, S5 724-946,
-// S6 947-1193, S7 1194-1358, S8 1359-1541, S9 1542-1723, S10 1724-1838
-const BOUNDS = [[0,132],[133,410],[411,547],[548,723],[724,946],[947,1193],[1194,1358],[1359,1541],[1542,1723],[1724,1838]];
+// batas shot (story.ts, 3D 1795f): S1 0-127, S2 131-387, S3 391-528, S4 532-707,
+// S5 711-920, S6 924-1151, S7 1155-1315, S8 1319-1498, S9 1502-1676, S10 1680-1794
+const BOUNDS = [[0,127],[131,387],[391,528],[532,707],[711,920],[924,1151],[1155,1315],[1319,1498],[1502,1676],[1680,1794]];
 const shotOf = (f) => BOUNDS.findIndex(([a,b]) => f >= a && f <= b) + 1;
 
 const browserExecutable =

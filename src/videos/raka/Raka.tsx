@@ -1,102 +1,109 @@
-// RakaShort — "RAKA, PETANI TANAH KERING" (61,272 dtk, 1839f @30fps, 1080x1920).
-// SATU komponen Canvas 2D: dunia digambar prosedural tiap frame dari fungsi
-// deterministik frame -> gambar. 0 teks/caption bakar di layar (P3).
-// Suara TIDAK dirender di Remotion (frame JPEG bisu, pola Pisa).
-// Gambar digambar SINKRON saat render (ref + draw di badan render) supaya
-// renderStill/renderFrames selalu menangkap frame yang sudah jadi.
-import React, { useCallback, useRef } from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { TOTAL, FPS, FLASH_AT, PALETTES, camAt, kickAt, dustAt, shotAt, rakaPos, hash } from "./story";
-import { drawSky, drawHills, drawField, drawGubuk, drawLumbung, drawTree, drawForeground } from "./world";
-import { drawRaka, type Expr } from "./cast";
+// "RAKA, PETANI TANAH KERING" — 3D short (Remotion + Three.js "2D-in-3D", gaya YT 6).
+// Satu dunia three.js (world.ts) dipose per frame dari timeline (story.ts).
+// Post chain (pola KrakatauShort): InkPass -> [bloom (emissive only) + NEUTRAL
+// tone mapping + colour grade] (one merged EffectPass), MSAA 4.
+// D9: DOF OFF + BLUR OFF TOTAL (cInf 0 — perintah L 3 Des): LensBlur TIDAK dipakai
+// sama sekali di komponen ini (tanpa pass lens/pre). Grain ON (F-14).
+// NO fx.ink.dispose() cleanup (commit 8140757): primitives use dispose={null}
+// and no useEffect disposes them.
+import React, { useEffect, useMemo, useState, type ReactElement } from "react";
+import * as THREE from "three";
+import { AbsoluteFill, continueRender, delayRender, getInputProps, useCurrentFrame } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import { EffectComposer } from "@react-three/postprocessing";
+import { BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { RakaWorld, loadKit } from "./world";
+import { InkPass, noInkFallback } from "./ink";
+import { GrainEffect } from "./lensblur";
+import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
+import { Kit } from "./build";
+import { TOTAL, FLASH_AT, SHOTS, layersAt } from "./story";
 
 export const RAKA_FRAMES = TOTAL;
 
-const drawScene = (ctx: CanvasRenderingContext2D, f: number) => {
-  const W = 1080, H = 1920;
-  const shot = shotAt(f);
-  const p = PALETTES[shot.light];
-  const cam = camAt(f);
-  const kick = kickAt(f);
+/** A/B switches for test stills only (Remotion inputProps `{ post: { ink: false, ... } }`); everything is on by default. */
+type PostToggles = { ink: boolean; bloom: boolean; grade: boolean; grain: boolean };
+const toggles = (): PostToggles => ({ ink: true, bloom: true, grade: true, grain: true, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
 
-  // dasar layar (menutup tepi saat crane-out zoom < 1)
-  ctx.save();
-  ctx.fillStyle = p.skyBot;
-  ctx.fillRect(0, 0, W, H);
-  // transform kamera: push-in di z, roll, kick 7f (screen-space)
-  ctx.translate(W / 2, H / 2);
-  ctx.rotate(cam.roll + kick.roll);
-  ctx.translate(kick.dx, kick.dy);
-  ctx.scale(cam.z, cam.z);
-  ctx.translate(-cam.x, -cam.y);
-
-  // latar (blur bila DOF close-up, P6; wide semua tajam)
-  drawSky(ctx, f, p);
-  drawHills(ctx, p, cam.dof);
-  drawField(ctx, f, p, cam.dof);
-  drawGubuk(ctx, p);
-  drawLumbung(ctx, f, p);
-  drawTree(ctx, p);
-
-  // tetangga menumpang berteduh di lumbung (S9)
-  if (shot.id === 9) {
-    for (let i = 0; i < 2; i++) {
-      const nx = 760 + i * 70, ny = 1330;
-      ctx.save(); ctx.translate(nx, ny); ctx.scale(0.42, 0.42);
-      ctx.fillStyle = i === 0 ? "#7a4a6a" : "#4a6a7a";
-      ctx.beginPath(); ctx.moveTo(-26, -170); ctx.lineTo(26, -170); ctx.lineTo(20, -60); ctx.lineTo(-20, -60); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#2a1f14"; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = "#e8b98a"; ctx.beginPath(); ctx.ellipse(0, -200, 34, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#d9b45c"; ctx.beginPath(); ctx.moveTo(-48, -222); ctx.quadraticCurveTo(0, -272, 48, -222); ctx.quadraticCurveTo(0, -208, -48, -222); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // Raka (subjek tajam + outline tinta, TIDAK ikut blur DOF)
-  const pos = rakaPos(f);
-  const sackCount = shot.id === 8 ? Math.min(4, 1 + Math.floor(Math.max(0, f - 1400) / 40)) : 0;
-  ctx.save();
-  ctx.translate(pos.x, pos.y);
-  drawRaka(ctx, f, shot.pose, shot.expr as Expr, p.shadow, sackCount);
-  ctx.restore();
-
-  // debu hantaman cangkul (S2)
-  for (const d of dustAt(f)) {
-    ctx.fillStyle = `rgba(190,160,110,${d.a.toFixed(2)})`;
-    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // foreground blur di tepi (P7) — setelah subjek, sebelum flash
-  drawForeground(ctx, f, p);
-  ctx.restore();
-
-  // flash putih 4 frame akhir S1 (f129-132)
-  if (f >= FLASH_AT && f < FLASH_AT + 4) {
-    ctx.fillStyle = `rgba(255,255,255,${(1 - (f - FLASH_AT) / 4).toFixed(2)})`;
-    ctx.fillRect(0, 0, W, H);
-  }
-  void FPS; void hash;
+/** Bloom for emissive sources only. MIP chain always starts at 540x960 (half of 1080x1920),
+ *  whatever the output size, so the glow keeps the same size relative to the frame. */
+const makeBloom = () => {
+  const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.4, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, mipmapBlur: true, levels: 6, radius: 0.6 });
+  const mip = b.mipmapBlurPass;
+  const setSize = mip.setSize.bind(mip);
+  mip.setSize = (w: number, h: number) => setSize(Math.round((1920 * w) / Math.max(h, 1)), 1920);
+  return b;
 };
 
-export const RakaShort: React.FC = () => {
-  const frame = useCurrentFrame();
-  const frameRef = useRef(frame);
-  frameRef.current = frame;
-  const nodeRef = useRef<HTMLCanvasElement | null>(null);
-  const drawInto = useCallback((canvas: HTMLCanvasElement | null) => {
-    nodeRef.current = canvas;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (ctx) drawScene(ctx, frameRef.current);
-  }, []);
-  // gambar sinkron saat render juga (canvas sudah ada dari render sebelumnya)
-  if (nodeRef.current) {
-    const ctx = nodeRef.current.getContext("2d");
-    if (ctx) drawScene(ctx, frame);
-  }
+const useKit = () => {
+  const [kit, setKit] = useState<Kit | null>(null);
+  const [handle] = useState(() => delayRender("raka kit"));
+  useEffect(() => { loadKit().then((k) => { setKit(k); continueRender(handle); }); }, [handle]);
+  return kit;
+};
+
+const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
+  const f = useCurrentFrame();
+  const { camera, scene } = useThree();
+  const world = useMemo(() => new RakaWorld(kit), [kit]);
+  const target = useMemo(() => new THREE.Vector3(), []);
+  const on = useMemo(toggles, []);
+  const fx = useMemo(() => ({
+    ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
+    bloom: makeBloom(),
+    tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
+    grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
+    grain: new GrainEffect({ amount: 0.025, cellPx: 1.5 }),
+  }), [camera, scene]);
+  const post = useMemo(() => {
+    const effects: ReactElement[] = [];
+    if (on.ink) effects.push(<primitive key="ink" object={fx.ink} dispose={null} />);
+    if (on.bloom) effects.push(<primitive key="bloom" object={fx.bloom} dispose={null} />);
+    effects.push(<primitive key="tone" object={fx.tone} dispose={null} />);
+    if (on.grade) effects.push(<primitive key="grade" object={fx.grade} dispose={null} />);
+    if (on.grain) effects.push(<primitive key="grain" object={fx.grain} dispose={null} />);
+    return <EffectComposer multisampling={4}>{effects}</EffectComposer>;
+  }, [fx, on]);
+  const cam = camera as THREE.PerspectiveCamera;
+  target.copy(world.update(id, f, cam, scene));
+  noInkFallback(world.root);
+  gradeFor(fx.grade, SHOTS[id - 1].light);
+  fx.grain.seed = f; // deterministic per frame
   return (
-    <AbsoluteFill style={{ backgroundColor: "#bfe3f7" }}>
-      <canvas ref={drawInto} width={1080} height={1920} style={{ width: "100%", height: "100%", display: "block" }} />
+    <>
+      <primitive object={world.root} dispose={null} />
+      {post}
+    </>
+  );
+};
+
+/** test stills only: inputProps `{ post: { dpr: 0.5 } }` forces the WebGL buffer size (R3F clamps dpr to >= 1 by default) */
+const dprOverride = () => (getInputProps() as { post?: { dpr?: number } }).post?.dpr;
+const ShotView: React.FC<{ id: number; kit: Kit; alpha: number }> = ({ id, kit, alpha }) => (
+  <AbsoluteFill style={{ opacity: alpha }}>
+    <ThreeCanvas width={1080} height={1920} {...(dprOverride() ? { dpr: dprOverride() } : {})} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
+      camera={{ fov: 40, near: 0.2, far: 1500 }}>
+      <Inner id={id} kit={kit} />
+    </ThreeCanvas>
+  </AbsoluteFill>
+);
+
+export const RakaShort: React.FC = () => {
+  const f = useCurrentFrame();
+  const kit = useKit();
+  if (!kit) return null;
+  const flash = f >= FLASH_AT && f < FLASH_AT + 4 ? [1, 0.75, 0.45, 0.2][f - FLASH_AT] : 0;
+  return (
+    <AbsoluteFill style={{ background: "#cfe3f2" }}>
+      {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}
+      {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
+      {/* watermark: small, white semi-transparent, every frame, top-right */}
+      <div style={{
+        position: "absolute", top: 44, right: 44, zIndex: 10, pointerEvents: "none",
+        color: "rgba(255,255,255,0.55)", fontFamily: "Arial, Helvetica, sans-serif",
+        fontSize: 26, fontWeight: 700, letterSpacing: 4,
+      }}>INK THE ARCHIVE</div>
     </AbsoluteFill>
   );
 };

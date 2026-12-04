@@ -1,26 +1,34 @@
-# Render RakaShort ("RAKA, PETANI TANAH KERING", 61,272 dtk, 1839 frame,
+# Render RakaShort ("RAKA, PETANI TANAH KERING", 59,83 dtk, 1795 frame,
 # 1080x1920 @30fps) di GitHub Actions — GRATIS (repo PUBLIK: standard runner
 # 4 vCPU / 16 GB, tanpa batas menit).
 #
-# Adaptasi dari pola render-pisa.yml yang TERBUKTI
-# (ludigaming48-tech/perbedaan-saham-vs-kripto): setup-node 22 + cache npm,
-# apt deps headless-Chrome, npm ci, locate chrome-headless-shell, REMOTION_TMP,
-# upload-artifact@v4. Komposisi RakaShort = Canvas 2D prosedural (bukan Three.js),
-# jadi DPR hanya diteruskan sebagai inputProps (tidak berpengaruh ke canvas 2D);
-# ukuran output diatur input `scale`.
+# Rebuild 3D (4 Des 2026): Remotion 4.0.540 + Three.js "2D-in-3D" (framework
+# bridge: toon.ts/build.ts/paint.ts/lights.ts/grade.ts/shade.ts/ink.ts +
+# RakaWorld). DOF OFF + BLUR OFF TOTAL (cInf 0, tanpa LensBlur) — standar D9.
+# Adaptasi dari pola render-krakatau.yml yang TERBUKTI: setup-node 22 +
+# cache npm, apt deps headless-Chrome, npm ci, locate chrome-headless-shell,
+# REMOTION_TMP, upload-artifact@v4. DPR diteruskan sebagai inputProps
+# {post:{dpr}} -> ThreeCanvas (Raka.tsx dprOverride).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/raka/ + workflow ini) ke main.
 #   2. Tab Actions > "Render RakaShort" > Run workflow > mode: stills
-#      (10 frame, 1 per shot: f66,271,479,635,835,1070,1276,1450,1632,1781).
-#      LIHAT 10 stills di artifact raka-stills: harus ladang + Raka + lumbung,
-#      BUKAN biru polos / hitam / blank. Bila blank, ulangi dengan dpr 0.5.
+#      (default 10 frame mid-shot: f63,259,459,619,815,1037,1235,1408,
+#      1589,1737). LIHAT 10 stills di artifact raka-stills: harus ladang +
+#      Raka + lumbung, BUKAN biru polos / hitam / blank. Bila blank, ulangi
+#      dengan dpr 0.5.
+#      Gestur baru (awal/tengah/akhir): jalankan lagi mode stills dengan
+#      input frames = "150,240,360" (S2 cangkul), "400,460,520" (S3 tanam),
+#      "540,620,690" (S4 siram), "950,1037,1140" (S6 panen),
+#      "1160,1240,1300" (S7 pikul), "1330,1410,1480" (S8 tumpuk) — atau
+#      sekaligus "150,240,360,400,460,520,540,620,690,950,1037,1140,
+#      1160,1240,1300,1330,1410,1480".
 #   3. Kalau stills lolos QA visual, Run workflow > mode: full —
-#      12 job paralel (~153 frame tiap chunk), total 1839 frame.
-#   4. Download 12 artifact raka-c01..c12, gabung jadi 1839 frame,
+#      12 job paralel (~150 frame tiap chunk), total 1795 frame.
+#   4. Download 12 artifact raka-c01..c12, gabung jadi 1795 frame,
 #      mux lokal dengan mix audio (dikerjakan koordinator).
 #
-# TIDAK ada mining / crypto — ini render video biasa (Remotion + Canvas 2D).
+# TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
 
 name: Render RakaShort
 
@@ -28,13 +36,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "stills = 10 frame (1 per shot, validasi pipeline); full = 12 rentang paralel, 1839 frame"
+        description: "stills = frame list (validasi pipeline); full = 12 rentang paralel, 1795 frame"
         required: true
         default: stills
         type: choice
         options:
           - stills
           - full
+      frames:
+        description: "Mode stills: daftar frame dipisah koma (default = 10 mid-shot)"
+        required: false
+        default: "63,259,459,619,815,1037,1235,1408,1589,1737"
+        type: string
       dpr:
         description: "DPR render: 1 = penuh dulu; 0.5 = cadangan bila frame blank"
         required: true
@@ -55,7 +68,7 @@ permissions:
   contents: read
 
 jobs:
-  # ---- Mode stills: 1 job, 10 frame mid-shot ----
+  # ---- Mode stills: 1 job, N frame dari input ----
   stills:
     if: inputs.mode == 'stills'
     runs-on: ubuntu-24.04
@@ -74,27 +87,29 @@ jobs:
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
       - name: npm ci
         run: npm ci --no-audit --no-fund
+      - name: Typecheck (tsc --noEmit, HARUS 0)
+        run: npx tsc --noEmit
       - name: Locate chrome-headless-shell
         run: |
           CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
           if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
-      - name: Render stills (10 frame, 1 per shot)
+      - name: Render stills (${{ inputs.frames }})
         env:
           REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
         run: |
           PROPS='{}'
           if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
-          echo "props: $PROPS scale: ${{ inputs.scale }}"
-          node scripts/render-stills-raka.mjs out/raka/stills "66,271,479,635,835,1070,1276,1450,1632,1781" "${{ inputs.scale }}" "$PROPS"
+          echo "props: $PROPS scale: ${{ inputs.scale }} frames: ${{ inputs.frames }}"
+          node scripts/render-stills-raka.mjs out/raka/stills "${{ inputs.frames }}" "${{ inputs.scale }}" "$PROPS"
       - uses: actions/upload-artifact@v4
         with:
           name: raka-stills
           path: out/raka/stills
           retention-days: 5
 
-  # ---- Mode full: 12 job paralel, 1839 frame (0..1838) ----
+  # ---- Mode full: 12 job paralel, 1795 frame (0..1794) ----
   render:
     if: inputs.mode == 'full'
     runs-on: ubuntu-24.04
@@ -104,29 +119,29 @@ jobs:
       matrix:
         include:
           - chunk: "c01"
-            range: "0-152"
+            range: "0-149"
           - chunk: "c02"
-            range: "153-305"
+            range: "150-299"
           - chunk: "c03"
-            range: "306-458"
+            range: "300-449"
           - chunk: "c04"
-            range: "459-611"
+            range: "450-599"
           - chunk: "c05"
-            range: "612-764"
+            range: "600-749"
           - chunk: "c06"
-            range: "765-917"
+            range: "750-899"
           - chunk: "c07"
-            range: "918-1070"
+            range: "900-1049"
           - chunk: "c08"
-            range: "1071-1223"
+            range: "1050-1199"
           - chunk: "c09"
-            range: "1224-1376"
+            range: "1200-1349"
           - chunk: "c10"
-            range: "1377-1529"
+            range: "1350-1499"
           - chunk: "c11"
-            range: "1530-1682"
+            range: "1500-1649"
           - chunk: "c12"
-            range: "1683-1838"
+            range: "1650-1794"
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node 22
@@ -141,6 +156,8 @@ jobs:
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
       - name: npm ci
         run: npm ci --no-audit --no-fund
+      - name: Typecheck (tsc --noEmit, HARUS 0)
+        run: npx tsc --noEmit
       - name: Locate chrome-headless-shell
         run: |
           CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
