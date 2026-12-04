@@ -766,7 +766,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.ell(hx, hy - 2 * u, 14 * u, 16 * u, "#a8643c", 2 * u);
       p.poly([[hx - 6 * u, hy - 18 * u], [hx + 6 * u, hy - 18 * u], [hx + 4 * u, hy - 10 * u], [hx - 4 * u, hy - 10 * u]], "#a8643c", 1.8 * u);
       p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
-      p.dot(hx, hy, 5.5 * u);
+      p.dot(hx, hy + 13 * u, 4 * u); // tangan MENGGENGGAM bawah kendi (dulu dot 5,5u di tengah elips = donat berlubang di f690)
     } else if (prop === "loaf") {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
       // a lighter top + 2 scoring slashes, sized like the jug (14u) so it reads
@@ -775,7 +775,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.ell(hx, hy - 7 * u, 10 * u, 6 * u, "#d9a55c", 1.5 * u);
       p.band([[hx - 8 * u, hy - 8 * u], [hx - 2 * u, hy - 4 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
       p.band([[hx + 1 * u, hy - 9 * u], [hx + 7 * u, hy - 5 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
-      p.dot(hx, hy, 5.5 * u);
+      p.dot(hx, hy + 11 * u, 4 * u); // tangan di bawah bundel (dulu dot di tengah = donat di f1037)
     } else if (prop === "shard") {
       // P5: a pottery shard held up for the camera (S10b) — a curved terracotta
       // fragment with a dark painted band, held at the fingertips (hand at the

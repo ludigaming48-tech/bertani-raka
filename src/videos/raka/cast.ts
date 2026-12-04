@@ -99,7 +99,7 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
       const imp = hoeImpact(f);
       if (imp > 0) {
         const u = q(1 - imp, 20);
-        out.fx.push({ key: `hoedust${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: 1.6, y: 0.25, z: 1.0, w: 1.6 + imp, h: 1.6 + imp, soft: true });
+        out.fx.push({ key: `hoedust${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u, "190,150,95"), x: 1.6, y: 0.25, z: 1.0, w: 1.2 + 0.8 * imp, h: 1.2 + 0.8 * imp, soft: true }); // debu TANAH (dulu putih 238,225,205 = kertas putih di f366)
       }
       break;
     }
@@ -119,7 +119,7 @@ export const rakaStage = (id: number, f: number, cam: CamInfo): Stage => {
         put(R, rx, 0, rz, { mode: "stand", expr: "pained", blink, tilt: 12, prop: "jug" });
         if (pourAt(f)) {
           const u = q(((f / 30) % 1 + 1) % 1, 20);
-          out.fx.push({ key: `pour${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: 1.7, y: 0.15, z: 2.4, w: 2.0, h: 2.0, soft: true });
+          out.fx.push({ key: `pour${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: 1.55, y: 0.15, z: 3.8, w: 1.4, h: 1.4, soft: true }); // ikut aliran baru di depan Raka
         }
       }
       break;

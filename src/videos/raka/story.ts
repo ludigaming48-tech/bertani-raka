@@ -76,7 +76,7 @@ export const rakaPos = (id: number, f: number): V3 => {
   switch (id) {
     case 1: case 5: case 9: case 10: return [0, 0, 2];
     case 2: return [1, 0, 1];
-    case 3: return [0, 0, 3];
+    case 3: return [0, 0, 2]; // celah z=2 (tanah datar y=0): rumus sentuh D9b bekerja; di bed z=3 tangan 0,30 m tenggelam di balik muka bed 0,335
     case 4: { const u = smooth((f - 532) / 88); return [WALK_S4_FROM[0] + (WALK_S4_TO[0] - WALK_S4_FROM[0]) * u, 0, WALK_S4_FROM[2] + (WALK_S4_TO[2] - WALK_S4_FROM[2]) * u]; }
     case 6: return [-2, 0, 1];
     case 7: { const u = smooth((f - 1155) / 85); return [WALK_S7_FROM[0] + (WALK_S7_TO[0] - WALK_S7_FROM[0]) * u, 0, WALK_S7_FROM[2] + (WALK_S7_TO[2] - WALK_S7_FROM[2]) * u]; }
@@ -168,8 +168,8 @@ const S2a = (f: number) => dolly([5.5, 1.9, 6.6], [1, 1.0, 1], pushK(f, 131, 0.0
 const S2b = (f: number) => dolly([3.4, 0.9, 4.8], [1, 0.7, 1], pushK(f, 240, 0.0025), { fov: 38, roll: -0.03 });
 const S2c = (f: number) => dolly([3.2, 1.35, 4.9], [1, 0.9, 1], pushK(f, 320, 0.002), { fov: 34 });
 // S3 tanam: medium membungkuk -> cut CU tangan di tanah
-const S3a = (f: number) => dolly([4.6, 1.7, 8.2], [0, 0.8, 3], pushK(f, 391, 0.002), { fov: 40 });
-const S3b = (f: number) => dolly([2.0, 2.6, 6.0], [0, 0.7, 3], pushK(f, 460, 0.0025), { fov: 36, roll: 0.03 }); // HIGH-ANGLE: y 2,6 + look 0,7 — kepala kepotong di f460/f520 dgn S3b lama; tangan 10% frame di atas ridge
+const S3a = (f: number) => dolly([4.6, 1.7, 8.2], [0, 0.8, 2], pushK(f, 391, 0.002), { fov: 40 });
+const S3b = (f: number) => dolly([6.5, 1.2, 2.0], [0, 0.5, 2], pushK(f, 460, 0.002), { fov: 38 }); // PROFIL menyusuri celah z=2: tangan sentuh tanah terbaca (tanpa muka bed di depan); S3b lama high-angle: tangan tenggelam di balik bed 0,335
 // S4 siram: tracking samping mengikuti jalan sumur->bedengan -> cut depan menyiram
 const S4a = (f: number) => { const [wx, , wz] = rakaPos(4, f); return dolly([wx + 4.5, 1.9, wz + 5.5], [wx, 1.1, wz], pushK(f, 532, 0.002), { fov: 40 }); };
 const S4b = (f: number) => dolly([2.6, 1.5, 6.8], [1, 0.9, 3], pushK(f, 620, 0.0015), { fov: 36, roll: -0.02 });

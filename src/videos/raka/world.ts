@@ -179,11 +179,11 @@ export class RakaWorld {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M.soil);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; R.add(ground);
     for (const z of BED_Z) {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(16, 0.35, 1.3), M.soilDark);
-      bed.position.set(0, 0.16, z); bed.receiveShadow = true; R.add(bed);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 1.3), M.soilDark);
+      bed.position.set(0, 0.06, z); // DANGKAL 0,14 (dulu 0,35): kaki Raka tenggelam 0,335 di balik muka bed -> 'melayang'; + bed tak lagi terbaca papan dek bed.receiveShadow = true; R.add(bed);
       for (let k = -1; k <= 1; k++) { // alur bedengan (3 strip per bed = tepi)
         const ridge = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 0.14), M.soil);
-        ridge.position.set(0, 0.38, z + k * 0.45); R.add(ridge);
+        ridge.position.set(0, 0.16, z + k * 0.45); R.add(ridge);
       }
     }
     // retakan kering (24 bilah gelap acak di bedengan + tanah)
@@ -191,14 +191,16 @@ export class RakaWorld {
     for (let i = 0; i < 24; i++) {
       const c = new THREE.Mesh(crackGeo, M.crack);
       const bx = (i % 6) * 2.6 - 6.5, bz = BED_Z[i % 6] + ((i * 37) % 5 - 2) * 0.18;
-      c.position.set(bx, 0.36, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
+      c.position.set(bx, 0.14, bz); c.rotation.y = ((i * 53) % 100) / 100 * Math.PI; R.add(c);
     }
     // kecambah / tanaman: 48 rumpun (2 bidang silang) — tumbuh S3, menguning S6+
     const tuftGeo = new THREE.PlaneGeometry(0.5, 0.7);
     this.plantMat = lam("rakaPlant", () => ({ map: grassHD(), color: "#5da24a", side: THREE.DoubleSide, alphaTest: 0.4 }));
     for (let b = 0; b < 6; b++) for (let k = 0; k < 8; k++) {
+      const tx = -7 + k * 2 + ((b * 13) % 3) * 0.3, tz = BED_Z[b] + ((k * 29) % 3 - 1) * 0.3;
+      if (Math.abs(tx - 1.5) < 1.3 && tz > 4.6 && tz < 5.4) continue; // celah pandang siraman S4: rumpun (1,6,5,3) menutup aliran di f690
       const tuft = new THREE.Mesh(tuftGeo, this.plantMat);
-      tuft.position.set(-7 + k * 2 + ((b * 13) % 3) * 0.3, 0.55, BED_Z[b] + ((k * 29) % 3 - 1) * 0.3);
+      tuft.position.set(tx, 0.48, tz);
       tuft.rotation.y = ((b * 8 + k) * 0.7) % Math.PI; tuft.scale.setScalar(0.01); R.add(tuft);
       this.plants.push(tuft);
       const tuft2 = new THREE.Mesh(tuftGeo, this.plantMat); // bidang silang ke-2 (komentar lama klaim 2 bidang, kode hanya 1)
@@ -233,13 +235,13 @@ export class RakaWorld {
       this.doorSacks.push(sk);
     }
     // karung pikul (S7) — mengikuti rakaPos, di bahu
-    this.carrySack = new THREE.Group();
+    this.carrySack = new THREE.Group(); this.carrySack.scale.setScalar(0.78); // karung pikul 0,78x: r 0,55 menutup SELURUH kepala di S7 (f1160/1240/1300)
     const cs = new THREE.Mesh(sackGeo, M.sack); cs.scale.set(1, 0.72, 0.8); this.carrySack.add(cs);
     const tie = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 8), M.sack); tie.position.y = 0.45; this.carrySack.add(tie);
     R.add(this.carrySack);
     // karung panen (S6) di samping Raka
     this.harvSack = new THREE.Mesh(sackGeo, M.sack); this.harvSack.scale.set(1, 0.72, 0.8);
-    this.harvSack.position.set(-1.2, 0.32, 1.8); R.add(this.harvSack);
+    this.harvSack.position.set(-1.3, 0.5, 0.9); // timur Raka (dulu (-1,2,1,8) menutup kaki; (-0,9,0,6) OUT di S6c f1140 x=1,09) R.add(this.harvSack);
     // ---- gubuk ----
     const hut = new THREE.Group(); hut.position.set(GUBUK[0], 0, GUBUK[2]);
     const hwalls = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.6, 3), M.plank); hwalls.position.y = 1.3; hwalls.castShadow = true; hut.add(hwalls);
@@ -274,11 +276,11 @@ export class RakaWorld {
     const lantern = kitClone(kit, "lantern", 0.7);
     if (lantern) { lantern.position.set(LUMBUNG[0] + 1.4, 0, LUMBUNG[2] + 2.6); R.add(lantern); }
     // ---- cangkul tertancap (S1, tepi bedengan) + gumpal tanah (S2) ----
-    const hoe = new THREE.Group(); hoe.position.set(1.9, 0, 1.9); hoe.rotation.z = -0.35; // depan Raka S2 (dulu (0,9,2,4) = tepi frame, bilah tersembunyi)
+    const hoe = new THREE.Group(); hoe.position.set(0.2, 0, 2.1); hoe.rotation.z = -0.35; // celah z=2, barat Raka: di S2c tak lagi fragmen bilah di sudut kanan
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), M.bamboo); handle.position.y = 0.75; hoe.add(handle);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), M.steel); blade.position.y = 0.12; blade.rotation.x = 0.3; hoe.add(blade); // bilah setengah keluar tanah, terbaca
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), M.steel); blade.position.y = 0.06; blade.rotation.x = 0.3; hoe.add(blade); // bilah setengah keluar tanah, terbaca
     R.add(hoe);
-    this.clod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16), M.soilDark);
+    this.clod = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), M.soilDark); // gundukan tanah (dulu dodeca = terbaca batu besar di f366)
     this.clod.position.set(1.6, 0.1, 1.0); R.add(this.clod);
     // ---- pikulan + 2 ember (S4 jalan) ----
     this.poleRig = new THREE.Group();
@@ -294,12 +296,12 @@ export class RakaWorld {
     }
     R.add(this.poleRig);
     // ---- aliran air + cipratan + tanah basah (S4b) ----
-    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.2, 8), M.water); // tebal 2x: dulu r 0,035 tak terbaca di f620/f690
-    this.stream.position.set(1.75, 0.65, 2.5); this.stream.rotation.z = 0.25; R.add(this.stream);
+    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.4, 8), M.water); // di DEPAN Raka (dulu z=2,5 = di belakang badan, tertutup torso)
+    this.stream.position.set(1.5, 0.7, 3.75); this.stream.rotation.z = 0.08; R.add(this.stream);
     this.splashDisc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), M.water);
-    this.splashDisc.rotation.x = -Math.PI / 2; this.splashDisc.position.set(1.9, 0.03, 2.6); R.add(this.splashDisc);
-    this.wetPatch = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), M.wet);
-    this.wetPatch.rotation.x = -Math.PI / 2; this.wetPatch.position.set(1.7, 0.035, 2.5); R.add(this.wetPatch);
+    this.splashDisc.rotation.x = -Math.PI / 2; this.splashDisc.position.set(1.55, 0.03, 3.8); R.add(this.splashDisc);
+    this.wetPatch = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), M.wet);
+    this.wetPatch.rotation.x = -Math.PI / 2; this.wetPatch.position.set(1.5, 0.035, 3.8); R.add(this.wetPatch);
   }
 
   private shotSun(id: number, s: ShotDef, L: LightPreset, f: number) {
@@ -376,7 +378,7 @@ export class RakaWorld {
     // ---- props aksi per frame ----
     const imp = hoeImpact(f);
     this.clod.visible = id === 2;
-    if (id === 2) { this.clod.position.y = 0.1 + 0.55 * imp; this.clod.scale.setScalar(0.6 + 0.9 * imp); this.clod.rotation.y = f * 0.05; }
+    if (id === 2) { this.clod.position.y = 0.05 + 0.3 * imp; this.clod.scale.set(0.9 + 0.4 * imp, 0.45 + 0.2 * imp, 0.9 + 0.4 * imp); this.clod.rotation.y = f * 0.05; }
     const [rx, , rz] = rakaPos(id, f);
     this.poleRig.visible = id === 4 && walkingAt(4, f);
     if (this.poleRig.visible) {
@@ -386,7 +388,7 @@ export class RakaWorld {
     }
     this.carrySack.visible = id === 7;
     if (id === 7) {
-      this.carrySack.position.set(rx + 0.3, 1.62, rz - 0.1);
+      this.carrySack.position.set(rx + 0.55, 1.45, rz - 0.15); // ke sisi + rendah: puncak ~1,75 < puncak kepala 2,05
       this.carrySack.rotation.z = walkingAt(7, f) ? -0.28 : -0.2;
       this.carrySack.rotation.y = Math.sin(f / 12) * 0.06;
     }
@@ -394,7 +396,7 @@ export class RakaWorld {
     this.pileSacks.forEach((sk, i) => { sk.visible = id >= 6 && i < nSack; });
     this.doorSacks.forEach((sk) => { sk.visible = id === 8 || id === 9; });
     this.harvSack.visible = id === 6;
-    if (id === 6) this.harvSack.scale.setScalar(0.7 + 0.3 * smooth((f - 924) / 227));
+    if (id === 6) this.harvSack.scale.setScalar(0.6 + 0.25 * smooth((f - 924) / 227));
     const pour = pourAt(f);
     this.stream.visible = pour > 0; this.splashDisc.visible = pour > 0;
     if (pour > 0) { (this.stream.material as THREE.MeshBasicMaterial).opacity = 0.85; this.splashDisc.scale.setScalar(1 + 0.15 * Math.sin(f * 0.8)); }
